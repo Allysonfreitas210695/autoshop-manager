@@ -6,7 +6,7 @@ import {
 
 import { AppointmentsClient } from "./appointments-client";
 
-export const metadata = { title: "Agendamentos — Precision Auto" };
+export const metadata = { title: "Agendamentos" };
 
 export default async function AppointmentsPage() {
   const [appointments, mechanics, customers] = await Promise.all([

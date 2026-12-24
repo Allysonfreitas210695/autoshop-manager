@@ -163,7 +163,7 @@ export default async function CustomerProfilePage({ params }: Props) {
               <p className="text-headline-sm text-secondary font-mono font-bold">
                 {formatCurrency(customer.totalSpent)}
               </p>
-              <p className="text-on-surface-variant font-mono text-[10px] tracking-wider uppercase">
+              <p className="text-on-surface-variant text-label-xs font-mono tracking-wider uppercase">
                 Total Gasto
               </p>
             </div>
@@ -171,7 +171,7 @@ export default async function CustomerProfilePage({ params }: Props) {
               <p className="text-headline-sm text-secondary font-mono font-bold">
                 {customer.visits}
               </p>
-              <p className="text-on-surface-variant font-mono text-[10px] tracking-wider uppercase">
+              <p className="text-on-surface-variant text-label-xs font-mono tracking-wider uppercase">
                 Visitas
               </p>
             </div>
@@ -206,7 +206,7 @@ export default async function CustomerProfilePage({ params }: Props) {
                 </div>
                 {vehicle.mileage !== null && (
                   <div className="border-outline-variant flex items-center justify-between border-t pt-2">
-                    <span className="text-on-surface-variant/60 font-mono text-[10px] tracking-wider uppercase">
+                    <span className="text-on-surface-variant text-label-xs font-mono tracking-wider uppercase">
                       KM Atual
                     </span>
                     <span className="text-label-sm text-on-surface font-mono font-bold">

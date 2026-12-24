@@ -1,4 +1,4 @@
-export const metadata = { title: "Novo Item de Estoque — Precision Auto" };
+export const metadata = { title: "Novo Item de Estoque" };
 
 import { NewPartForm } from "./_components/NewPartForm";
 

@@ -17,7 +17,7 @@ export function FinanceActions({ onNewTransaction }: Props) {
         onClick={() => setOpen((v) => !v)}
         className="bg-secondary text-label-sm text-surface hover:bg-secondary/90 flex items-center gap-1.5 rounded-md px-4 py-2 font-mono font-bold transition-colors"
       >
-        Quick Actions
+        Ações
         <ChevronDown
           className={`size-3.5 transition-transform ${open ? "rotate-180" : ""}`}
         />

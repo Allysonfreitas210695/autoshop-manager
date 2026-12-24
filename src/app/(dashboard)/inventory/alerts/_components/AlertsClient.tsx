@@ -142,7 +142,7 @@ function AlertRow({
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase ${isCritical ? "bg-error/15 text-error border-error/30" : "bg-tertiary/15 text-tertiary border-tertiary/30"}`}
+            className={`text-label-xs rounded-full border px-2 py-0.5 font-mono font-bold tracking-wider uppercase ${isCritical ? "bg-error/15 text-error border-error/30" : "bg-tertiary/15 text-tertiary border-tertiary/30"}`}
           >
             {isCritical ? "CRÍTICO" : "ATENÇÃO"}
           </span>
@@ -177,9 +177,11 @@ function AlertRow({
           <p
             className={`text-title-sm font-mono font-bold ${isCritical ? "text-error" : "text-tertiary"}`}
           >
-            -{shortage}
+            {shortage > 0 ? `-${shortage}` : "No mínimo"}
           </p>
-          <p className="text-label-xs text-on-surface-variant">faltando</p>
+          {shortage > 0 && (
+            <p className="text-label-xs text-on-surface-variant">faltando</p>
+          )}
         </div>
         <Link href={`/inventory/purchase-orders/new?partId=${part.id}`}>
           <Button

@@ -8,6 +8,13 @@ import { db } from "@/_db";
 import { transactions } from "@/_db/schema";
 import { authActionClient } from "@/_lib/safe-action";
 
+/** "2026-12-24" vira meio-dia UTC, para não recuar um dia no fuso do Brasil. */
+function parseDateOnly(value: string): Date {
+  return new Date(
+    /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00Z` : value,
+  );
+}
+
 const transactionSchema = z.object({
   type: z.enum(["income", "expense"]),
   amount: z.coerce.number().positive("Valor deve ser maior que zero"),
@@ -25,7 +32,7 @@ export const createTransactionAction = authActionClient
       .values({
         type: parsedInput.type,
         amount: String(parsedInput.amount),
-        date: new Date(parsedInput.date),
+        date: parseDateOnly(parsedInput.date),
         description: parsedInput.description,
         category: parsedInput.category,
         status: parsedInput.status,
@@ -45,7 +52,7 @@ export const updateTransactionAction = authActionClient
       .set({
         type: parsedInput.type,
         amount: String(parsedInput.amount),
-        date: new Date(parsedInput.date),
+        date: parseDateOnly(parsedInput.date),
         description: parsedInput.description,
         category: parsedInput.category,
         status: parsedInput.status,

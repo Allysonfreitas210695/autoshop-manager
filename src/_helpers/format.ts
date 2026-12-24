@@ -75,3 +75,15 @@ export function formatPlate(raw: string): string {
   }
   return clean;
 }
+
+/** Evita erro do Postgres quando a URL traz um id malformado. */
+export function isUuid(value: string): boolean {
+  return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+}
+
+/** Campo numérico opcional: vazio vira undefined, não NaN (que trava o formulário). */
+export function optionalNumber(value: unknown): number | undefined {
+  if (value === "" || value === null || value === undefined) return undefined;
+  const number = Number(value);
+  return Number.isNaN(number) ? undefined : number;
+}

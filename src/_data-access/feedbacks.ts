@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 
 import { db } from "@/_db";
 import { feedbacks, serviceOrders, vehicles } from "@/_db/schema";
+import { isUuid } from "@/_helpers/format";
 
 export type OrderForFeedback = {
   id: string;
@@ -17,6 +18,8 @@ export type OrderForFeedback = {
 export async function getOrderForFeedback(
   orderId: string,
 ): Promise<OrderForFeedback | null> {
+  if (!isUuid(orderId)) return null;
+
   const [order] = await db
     .select({
       id: serviceOrders.id,

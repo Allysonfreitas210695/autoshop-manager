@@ -11,6 +11,10 @@ import { ActionError, authActionClient } from "@/_lib/safe-action";
 function isUniqueConstraintError(e: unknown, constraintName: string): boolean {
   if (typeof e !== "object" || e === null) return false;
   const err = e as Record<string, unknown>;
+  // O Drizzle embrulha o erro do Postgres em `cause`
+  if (err["cause"] && isUniqueConstraintError(err["cause"], constraintName)) {
+    return true;
+  }
   return (
     err["code"] === "23505" &&
     typeof err["constraint"] === "string" &&

@@ -140,7 +140,7 @@ export function Step03Parts({ defaultValues, parts, onNext }: Step3Props) {
                       {formatCurrency(part.unitPrice)}
                     </p>
                     <p
-                      className={`font-mono text-[10px] ${isLow ? "text-tertiary" : "text-on-surface-variant/60"}`}
+                      className={`text-label-xs font-mono ${isLow ? "text-tertiary" : "text-on-surface-variant"}`}
                     >
                       {isLow ? "⚠ " : ""}
                       {part.stock} un.
@@ -163,13 +163,13 @@ export function Step03Parts({ defaultValues, parts, onNext }: Step3Props) {
             <table className="w-full">
               <thead className="bg-surface-container">
                 <tr>
-                  <th className="text-on-surface-variant/60 px-3 py-2 text-left font-mono text-[10px] tracking-wider uppercase">
+                  <th className="text-on-surface-variant text-label-xs px-3 py-2 text-left font-mono tracking-wider uppercase">
                     Peça
                   </th>
-                  <th className="text-on-surface-variant/60 px-3 py-2 text-center font-mono text-[10px] tracking-wider uppercase">
+                  <th className="text-on-surface-variant text-label-xs px-3 py-2 text-center font-mono tracking-wider uppercase">
                     Qtd
                   </th>
-                  <th className="text-on-surface-variant/60 px-3 py-2 text-right font-mono text-[10px] tracking-wider uppercase">
+                  <th className="text-on-surface-variant text-label-xs px-3 py-2 text-right font-mono tracking-wider uppercase">
                     Subtotal
                   </th>
                   <th className="w-10 px-3 py-2" />
@@ -185,7 +185,7 @@ export function Step03Parts({ defaultValues, parts, onNext }: Step3Props) {
                         <p className="text-body-sm text-on-surface font-medium">
                           {field.name}
                         </p>
-                        <p className="text-on-surface-variant font-mono text-[10px]">
+                        <p className="text-on-surface-variant text-label-xs font-mono">
                           {field.category}
                         </p>
                       </td>
@@ -296,7 +296,7 @@ export function Step03Parts({ defaultValues, parts, onNext }: Step3Props) {
         ))}
 
         {laborFields.length === 0 && !showLaborForm && (
-          <p className="text-body-sm text-on-surface-variant/60 py-2 text-center">
+          <p className="text-body-sm text-on-surface-variant py-2 text-center">
             Nenhum serviço de mão de obra adicionado.
           </p>
         )}

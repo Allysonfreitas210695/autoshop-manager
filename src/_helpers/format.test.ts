@@ -7,6 +7,8 @@ import {
   formatLongDate,
   formatPlate,
   formatTime,
+  isUuid,
+  optionalNumber,
 } from "./format";
 
 describe("Format Helpers", () => {
@@ -65,5 +67,21 @@ describe("Format Helpers", () => {
       expect(formatPlate("ab-c12345")).toBe("ABC-1234");
       expect(formatPlate("!@#abc1d23")).toBe("ABC1D23");
     });
+  });
+});
+
+describe("optionalNumber", () => {
+  it("trata campo vazio como ausente", () => {
+    expect(optionalNumber("")).toBeUndefined();
+    expect(optionalNumber(undefined)).toBeUndefined();
+    expect(optionalNumber("60")).toBe(60);
+    expect(optionalNumber(0)).toBe(0);
+  });
+});
+
+describe("isUuid", () => {
+  it("recusa id malformado", () => {
+    expect(isUuid("abc")).toBe(false);
+    expect(isUuid("8ee2c7e5-1117-49a3-ba69-eb964046f582")).toBe(true);
   });
 });

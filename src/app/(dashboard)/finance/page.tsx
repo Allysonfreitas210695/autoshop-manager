@@ -1,5 +1,5 @@
 import { formatCurrency } from "@/_helpers/format";
-export const metadata = { title: "Financeiro — Precision Auto" };
+export const metadata = { title: "Financeiro" };
 
 import { ArrowUpRight, DollarSign, TrendingUp, Wallet } from "lucide-react";
 import Link from "next/link";
@@ -13,7 +13,6 @@ import {
 
 import { CashFlowBarChart } from "./finance-charts";
 import { FinanceActionsWithDrawer } from "./FinanceActionsWithDrawer";
-import { transactionColumns } from "./transaction-columns";
 import { TransactionsTableWithDrawer } from "./TransactionsTableWithDrawer";
 
 type Period = "mensal" | "trimestral" | "anual";
@@ -244,10 +243,7 @@ export default async function FinancePage({ searchParams }: Props) {
             Ver relatório
           </Link>
         </div>
-        <TransactionsTableWithDrawer
-          transactions={transactions}
-          columns={transactionColumns}
-        />
+        <TransactionsTableWithDrawer transactions={transactions} />
       </Card>
     </div>
   );

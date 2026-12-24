@@ -16,7 +16,7 @@ import { Label } from "@/_components/ui/label";
 import { PasswordInput } from "@/_components/ui/password-input";
 import { useRegisterForm } from "@/_hooks/use-register-form";
 
-export function RegisterForm() {
+export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
   const { register, handleSubmit, errors, pending, onSubmit } =
     useRegisterForm();
 
@@ -27,14 +27,18 @@ export function RegisterForm() {
         <CardDescription>Cadastre-se para gerenciar a oficina.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <GoogleButton redirectTo="/" />
-        <div className="flex items-center gap-3">
-          <span className="bg-outline-variant h-px flex-1" />
-          <span className="text-label-sm text-on-surface-variant/60 font-mono">
-            OU
-          </span>
-          <span className="bg-outline-variant h-px flex-1" />
-        </div>
+        {googleEnabled && (
+          <>
+            <GoogleButton redirectTo="/" />
+            <div className="flex items-center gap-3">
+              <span className="bg-outline-variant h-px flex-1" />
+              <span className="text-label-sm text-on-surface-variant font-mono">
+                OU
+              </span>
+              <span className="bg-outline-variant h-px flex-1" />
+            </div>
+          </>
+        )}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="name" className="text-label-md font-mono">

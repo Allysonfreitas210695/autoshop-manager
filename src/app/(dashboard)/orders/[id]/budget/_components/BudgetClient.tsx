@@ -27,7 +27,7 @@ export function ApproveItemButton({
       disabled={status === "executing"}
       onClick={() => execute({ itemId, orderId, approved: !approved })}
       aria-label={approved ? "Reprovar item" : "Aprovar item"}
-      className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors disabled:opacity-50 ${
+      className={`relative mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border transition-colors before:absolute before:-inset-2.5 disabled:opacity-50 ${
         approved
           ? "border-status-completed bg-status-completed/10 hover:border-error hover:bg-error/10"
           : "border-outline-variant bg-surface-container hover:border-status-completed"

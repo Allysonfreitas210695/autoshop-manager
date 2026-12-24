@@ -65,7 +65,7 @@ export const transactionColumns: DataTableColumn<Transaction>[] = [
     header: "Status",
     cell: (row) => (
       <span
-        className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase ${statusClass[row.status]}`}
+        className={`text-label-xs rounded-full px-2 py-0.5 font-mono font-bold tracking-wider uppercase ${statusClass[row.status]}`}
       >
         {statusLabel[row.status]}
       </span>

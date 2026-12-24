@@ -1,5 +1,7 @@
 import "server-only";
 
+import { addDays, startOfDay } from "date-fns";
+import { fromZonedTime, toZonedTime } from "date-fns-tz";
 import { count, desc, eq, sql } from "drizzle-orm";
 
 import { db } from "@/_db";
@@ -11,6 +13,7 @@ import {
   vehicles,
 } from "@/_db/schema";
 import { user } from "@/_db/schema/auth";
+import { BR_TIME_ZONE } from "@/_helpers/format";
 
 export type DashboardMetrics = {
   openOrders: number;
@@ -36,10 +39,12 @@ export async function getDashboardMetrics(): Promise<DashboardMetrics> {
     .from(serviceOrders)
     .where(eq(serviceOrders.status, "completed"));
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
+  // "Hoje" no fuso do Brasil: o servidor roda em UTC
+  const today = fromZonedTime(
+    startOfDay(toZonedTime(new Date(), BR_TIME_ZONE)),
+    BR_TIME_ZONE,
+  );
+  const tomorrow = addDays(today, 1);
 
   const [aptResult] = await db
     .select({ count: count() })

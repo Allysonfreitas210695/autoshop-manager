@@ -73,7 +73,7 @@ export function Step04Signature({
         </h3>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <p className="text-on-surface-variant/60 font-mono text-[10px] tracking-wider uppercase">
+            <p className="text-on-surface-variant text-label-xs font-mono tracking-wider uppercase">
               Cliente
             </p>
             <p className="text-body-md text-on-surface font-medium">
@@ -81,7 +81,7 @@ export function Step04Signature({
             </p>
           </div>
           <div>
-            <p className="text-on-surface-variant/60 font-mono text-[10px] tracking-wider uppercase">
+            <p className="text-on-surface-variant text-label-xs font-mono tracking-wider uppercase">
               Veículo / Placa
             </p>
             <p className="text-body-md text-on-surface">
@@ -92,7 +92,7 @@ export function Step04Signature({
             </p>
           </div>
           <div>
-            <p className="text-on-surface-variant/60 font-mono text-[10px] tracking-wider uppercase">
+            <p className="text-on-surface-variant text-label-xs font-mono tracking-wider uppercase">
               Tipo de Serviço
             </p>
             <p className="text-body-md text-on-surface">
@@ -100,7 +100,7 @@ export function Step04Signature({
             </p>
           </div>
           <div>
-            <p className="text-on-surface-variant/60 font-mono text-[10px] tracking-wider uppercase">
+            <p className="text-on-surface-variant text-label-xs font-mono tracking-wider uppercase">
               Prioridade
             </p>
             <p className="text-body-md text-on-surface">
@@ -118,7 +118,7 @@ export function Step04Signature({
 
         {parts.length > 0 && (
           <>
-            <p className="text-on-surface-variant/60 font-mono text-[10px] tracking-wider uppercase">
+            <p className="text-on-surface-variant text-label-xs font-mono tracking-wider uppercase">
               Peças
             </p>
             {parts.map((p, i) => (
@@ -139,7 +139,7 @@ export function Step04Signature({
 
         {laborItems.length > 0 && (
           <>
-            <p className="text-on-surface-variant/60 mt-2 font-mono text-[10px] tracking-wider uppercase">
+            <p className="text-on-surface-variant text-label-xs mt-2 font-mono tracking-wider uppercase">
               Mão de Obra
             </p>
             {laborItems.map((l, i) => (
@@ -203,7 +203,7 @@ export function Step04Signature({
             onEnd={onSignatureEnd}
           />
         </div>
-        <p className="text-on-surface-variant/60 font-mono text-[10px]">
+        <p className="text-on-surface-variant text-label-xs font-mono">
           Assine na área acima usando o mouse ou toque na tela.
         </p>
       </div>

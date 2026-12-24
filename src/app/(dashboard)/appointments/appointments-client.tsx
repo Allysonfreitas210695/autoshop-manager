@@ -292,7 +292,7 @@ export function AppointmentsClient({
                         <AppointmentBadge key={a.id} appt={a} />
                       ))}
                       {appts.length > 2 && (
-                        <p className="text-on-surface-variant px-1 font-mono text-[10px]">
+                        <p className="text-on-surface-variant text-label-xs px-1 font-mono">
                           +{appts.length - 2} mais
                         </p>
                       )}
@@ -409,7 +409,7 @@ export function AppointmentsClient({
                       <AppointmentBadge key={a.id} appt={a} />
                     ))}
                     {appts.length > 3 && (
-                      <p className="text-on-surface-variant px-1 font-mono text-[10px]">
+                      <p className="text-on-surface-variant text-label-xs px-1 font-mono">
                         +{appts.length - 3} mais
                       </p>
                     )}

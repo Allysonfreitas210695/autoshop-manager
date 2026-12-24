@@ -7,7 +7,7 @@ import {
 
 import { AnalyticsClient } from "./_components/AnalyticsClient";
 
-export const metadata = { title: "Analytics — Precision Auto" };
+export const metadata = { title: "Analytics" };
 
 export default async function AnalyticsPage() {
   const [kpis, monthlyRevenue, mechanicPerformance, serviceCategories] =

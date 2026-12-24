@@ -3,14 +3,18 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/_lib/utils";
 
 const statusChipVariants = cva(
-  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-label-sm font-bold uppercase tracking-wider text-white",
+  "inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 font-mono text-label-sm font-bold uppercase tracking-wider text-on-surface before:size-2 before:rounded-full",
   {
     variants: {
       status: {
-        pending: "bg-status-pending",
-        in_progress: "bg-status-progress",
-        completed: "bg-status-completed",
-        delayed: "bg-status-delayed",
+        pending:
+          "border-status-pending/50 bg-status-pending/20 before:bg-status-pending",
+        in_progress:
+          "border-status-progress/50 bg-status-progress/20 before:bg-status-progress",
+        completed:
+          "border-status-completed/50 bg-status-completed/20 before:bg-status-completed",
+        delayed:
+          "border-status-delayed/50 bg-status-delayed/20 before:bg-status-delayed",
       },
     },
     defaultVariants: {

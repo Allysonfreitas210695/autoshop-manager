@@ -2,9 +2,20 @@ import { notFound } from "next/navigation";
 
 import { getOrderById } from "@/_data-access/orders";
 import { formatCurrency, formatDate } from "@/_helpers/format";
+import { buildPixCode } from "@/_helpers/pix";
 import { getShopSettings } from "@/_lib/shop-settings";
 
+import { PrintButton } from "./_components/PrintButton";
 import { QrCodePix } from "./_components/QrCodePix";
+
+const PRIORITY_LABELS: Record<string, string> = {
+  low: "Baixa",
+  normal: "Normal",
+  high: "Alta",
+  alta: "Alta",
+  urgent: "Urgente",
+  urgente: "Urgente",
+};
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -18,8 +29,11 @@ export default async function PrintPage({ params }: Props) {
   const order = await getOrderById(id);
   if (!order) notFound();
 
-  const parts = order.items.filter((i) => i.itemType === "part");
-  const labor = order.items.filter((i) => i.itemType === "labor");
+  // Item sem aprovação do cliente não entra na cobrança
+  const approved = order.items.filter((i) => i.approved);
+  const pendingCount = order.items.length - approved.length;
+  const parts = approved.filter((i) => i.itemType === "part");
+  const labor = approved.filter((i) => i.itemType === "labor");
   const subtotalParts = parts.reduce(
     (s, i) => s + i.quantity * Number(i.unitPrice),
     0,
@@ -33,6 +47,12 @@ export default async function PrintPage({ params }: Props) {
   const shop = getShopSettings();
   const pixKey = shop.pixKey;
   const pixAmount = total;
+  const pixCode = buildPixCode({
+    key: pixKey,
+    amount: total,
+    name: shop.name,
+    city: shop.address.split("—").pop()?.split(",")[0].trim() ?? "",
+  });
 
   return (
     <>
@@ -44,12 +64,7 @@ export default async function PrintPage({ params }: Props) {
         >
           Ver Orçamento
         </a>
-        <button
-          onClick={() => window.print()}
-          className="bg-secondary text-label-sm text-surface hover:bg-secondary/90 rounded-md px-4 py-2 font-mono font-bold"
-        >
-          Imprimir / Salvar PDF
-        </button>
+        <PrintButton />
       </div>
 
       {/* Layout de impressão */}
@@ -63,12 +78,12 @@ export default async function PrintPage({ params }: Props) {
             <p className="mt-0.5 text-sm text-gray-500">
               Oficina Mecânica Especializada
             </p>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-gray-600">
               CNPJ: {shop.cnpj} · {shop.address}
             </p>
           </div>
           <div className="text-right">
-            <p className="font-mono text-xs tracking-wider text-gray-400 uppercase">
+            <p className="font-mono text-xs tracking-wider text-gray-600 uppercase">
               Ordem de Serviço
             </p>
             <p className="text-2xl font-bold text-gray-800">
@@ -83,7 +98,7 @@ export default async function PrintPage({ params }: Props) {
         {/* Cliente + Veículo */}
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1">
-            <p className="font-mono text-[10px] tracking-wider text-gray-400 uppercase">
+            <p className="text-label-xs font-mono tracking-wider text-gray-600 uppercase">
               Cliente
             </p>
             <p className="font-semibold text-gray-800">{order.customer}</p>
@@ -95,12 +110,14 @@ export default async function PrintPage({ params }: Props) {
             </p>
           </div>
           <div className="space-y-1">
-            <p className="font-mono text-[10px] tracking-wider text-gray-400 uppercase">
+            <p className="text-label-xs font-mono tracking-wider text-gray-600 uppercase">
               Veículo
             </p>
             <p className="font-semibold text-gray-800">{order.vehicle}</p>
             <p className="font-mono text-xs text-gray-500">
-              {order.vehicleYear} · {order.vehicleColor}
+              {[order.vehicleYear, order.vehicleColor]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
             <p className="font-mono text-xs font-bold text-gray-700">
               {order.plate} · {(order.mileage ?? 0).toLocaleString("pt-BR")} km
@@ -111,19 +128,21 @@ export default async function PrintPage({ params }: Props) {
         {/* Tipo e Mecânico */}
         <div className="grid grid-cols-3 gap-4 rounded-md bg-gray-50 p-3 text-sm">
           <div>
-            <p className="font-mono text-[10px] tracking-wider text-gray-400 uppercase">
+            <p className="text-label-xs font-mono tracking-wider text-gray-600 uppercase">
               Tipo
             </p>
             <p className="font-medium text-gray-700">{order.serviceType}</p>
           </div>
           <div>
-            <p className="font-mono text-[10px] tracking-wider text-gray-400 uppercase">
+            <p className="text-label-xs font-mono tracking-wider text-gray-600 uppercase">
               Prioridade
             </p>
-            <p className="font-medium text-gray-700">{order.priority}</p>
+            <p className="font-medium text-gray-700">
+              {PRIORITY_LABELS[order.priority] ?? order.priority}
+            </p>
           </div>
           <div>
-            <p className="font-mono text-[10px] tracking-wider text-gray-400 uppercase">
+            <p className="text-label-xs font-mono tracking-wider text-gray-600 uppercase">
               Mecânico
             </p>
             <p className="font-medium text-gray-700">{order.mechanic}</p>
@@ -133,13 +152,13 @@ export default async function PrintPage({ params }: Props) {
         {/* Relato + Diagnóstico */}
         <div className="space-y-3">
           <div>
-            <p className="mb-1 font-mono text-[10px] tracking-wider text-gray-400 uppercase">
+            <p className="text-label-xs mb-1 font-mono tracking-wider text-gray-600 uppercase">
               Relato do Cliente
             </p>
             <p className="text-sm text-gray-700">{order.clientReport}</p>
           </div>
           <div>
-            <p className="mb-1 font-mono text-[10px] tracking-wider text-gray-400 uppercase">
+            <p className="text-label-xs mb-1 font-mono tracking-wider text-gray-600 uppercase">
               Diagnóstico Técnico
             </p>
             <p className="text-sm text-gray-700">{order.diagnosis}</p>
@@ -149,22 +168,22 @@ export default async function PrintPage({ params }: Props) {
         {/* Peças */}
         {parts.length > 0 && (
           <div>
-            <p className="mb-2 font-mono text-[10px] tracking-wider text-gray-400 uppercase">
+            <p className="text-label-xs mb-2 font-mono tracking-wider text-gray-600 uppercase">
               Peças Utilizadas
             </p>
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-200 bg-gray-50">
-                  <th className="px-2 py-1.5 text-left font-mono text-[10px] tracking-wider text-gray-400 uppercase">
+                  <th className="text-label-xs px-2 py-1.5 text-left font-mono tracking-wider text-gray-600 uppercase">
                     Item
                   </th>
-                  <th className="px-2 py-1.5 text-center font-mono text-[10px] tracking-wider text-gray-400 uppercase">
+                  <th className="text-label-xs px-2 py-1.5 text-center font-mono tracking-wider text-gray-600 uppercase">
                     Qtd
                   </th>
-                  <th className="px-2 py-1.5 text-right font-mono text-[10px] tracking-wider text-gray-400 uppercase">
+                  <th className="text-label-xs px-2 py-1.5 text-right font-mono tracking-wider text-gray-600 uppercase">
                     Unit.
                   </th>
-                  <th className="px-2 py-1.5 text-right font-mono text-[10px] tracking-wider text-gray-400 uppercase">
+                  <th className="text-label-xs px-2 py-1.5 text-right font-mono tracking-wider text-gray-600 uppercase">
                     Total
                   </th>
                 </tr>
@@ -194,7 +213,7 @@ export default async function PrintPage({ params }: Props) {
         {/* Mão de obra */}
         {labor.length > 0 && (
           <div>
-            <p className="mb-2 font-mono text-[10px] tracking-wider text-gray-400 uppercase">
+            <p className="text-label-xs mb-2 font-mono tracking-wider text-gray-600 uppercase">
               Mão de Obra
             </p>
             <div className="divide-y divide-gray-100 rounded-md border border-gray-200">
@@ -229,14 +248,22 @@ export default async function PrintPage({ params }: Props) {
           </div>
         </div>
 
+        {pendingCount > 0 && (
+          <p className="text-sm text-gray-600">
+            {pendingCount === 1
+              ? "1 item aguarda aprovação e não está no total."
+              : `${pendingCount} itens aguardam aprovação e não estão no total.`}
+          </p>
+        )}
+
         {/* QR Code PIX */}
         <div className="rounded-md border border-gray-200 bg-gray-50 p-4">
           <div className="flex items-center gap-4">
             <div className="shrink-0 rounded-md border border-gray-300 bg-white p-1">
-              <QrCodePix value={pixKey} size={80} />
+              <QrCodePix value={pixCode} size={112} />
             </div>
             <div className="min-w-0">
-              <p className="font-mono text-[10px] tracking-wider text-gray-400 uppercase">
+              <p className="text-label-xs font-mono tracking-wider text-gray-600 uppercase">
                 Pagamento via PIX
               </p>
               <p className="mt-1 font-mono text-xs break-all text-gray-600">
@@ -245,7 +272,7 @@ export default async function PrintPage({ params }: Props) {
               <p className="font-mono text-sm font-bold text-gray-800">
                 {formatCurrency(pixAmount)}
               </p>
-              <p className="mt-1 font-mono text-[10px] text-gray-400">
+              <p className="text-label-xs mt-1 font-mono text-gray-600">
                 Escaneie o QR Code com o app do seu banco
               </p>
             </div>
@@ -255,7 +282,7 @@ export default async function PrintPage({ params }: Props) {
         {/* Notas */}
         {order.description && (
           <div className="rounded-md border border-gray-200 p-3">
-            <p className="mb-1 font-mono text-[10px] tracking-wider text-gray-400 uppercase">
+            <p className="text-label-xs mb-1 font-mono tracking-wider text-gray-600 uppercase">
               Observações Técnicas
             </p>
             <p className="text-sm text-gray-700">{order.description}</p>
@@ -266,14 +293,14 @@ export default async function PrintPage({ params }: Props) {
         <div className="grid grid-cols-2 gap-8 border-t border-gray-200 pt-6">
           <div className="space-y-1 text-center">
             <div className="h-12 border-b border-gray-300" />
-            <p className="font-mono text-[10px] tracking-wider text-gray-400 uppercase">
+            <p className="text-label-xs font-mono tracking-wider text-gray-600 uppercase">
               Assinatura do Cliente
             </p>
             <p className="font-mono text-xs text-gray-500">{order.customer}</p>
           </div>
           <div className="space-y-1 text-center">
             <div className="h-12 border-b border-gray-300" />
-            <p className="font-mono text-[10px] tracking-wider text-gray-400 uppercase">
+            <p className="text-label-xs font-mono tracking-wider text-gray-600 uppercase">
               Responsável Técnico
             </p>
             <p className="font-mono text-xs text-gray-500">{order.mechanic}</p>
@@ -281,7 +308,7 @@ export default async function PrintPage({ params }: Props) {
         </div>
 
         {/* Rodapé */}
-        <p className="text-center font-mono text-[10px] text-gray-400">
+        <p className="text-label-xs text-center font-mono text-gray-600">
           {shop.name} · {shop.url} · {shop.phone} · Emitido em{" "}
           {formatDate(new Date())}
         </p>

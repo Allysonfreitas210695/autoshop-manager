@@ -146,7 +146,7 @@ function PurchaseOrderDetailPanel({
         </SheetHeader>
         <div className="divide-outline-variant/30 flex-1 divide-y overflow-y-auto">
           <div className="space-y-3 px-6 py-4">
-            <p className="text-on-surface-variant/60 font-mono text-[10px] tracking-wider uppercase">
+            <p className="text-on-surface-variant text-label-xs font-mono tracking-wider uppercase">
               Detalhes
             </p>
             <div className="space-y-2.5">
@@ -179,7 +179,7 @@ function PurchaseOrderDetailPanel({
               <div className="text-body-sm flex items-center justify-between">
                 <span className="text-on-surface-variant">Status</span>
                 <span
-                  className={`rounded-full border px-2 py-1 font-mono text-[10px] font-bold tracking-wider uppercase ${statusColor[order.status]}`}
+                  className={`text-label-xs rounded-full border px-2 py-1 font-mono font-bold tracking-wider uppercase ${statusColor[order.status]}`}
                 >
                   {statusLabels[order.status]}
                 </span>
@@ -189,7 +189,7 @@ function PurchaseOrderDetailPanel({
 
           {/* Items list */}
           <div className="space-y-3 px-6 py-4">
-            <p className="text-on-surface-variant/60 font-mono text-[10px] tracking-wider uppercase">
+            <p className="text-on-surface-variant text-label-xs font-mono tracking-wider uppercase">
               Itens do Pedido
             </p>
             {loadingItems && (
@@ -229,7 +229,7 @@ function PurchaseOrderDetailPanel({
           {/* Status transitions */}
           {availableTransitions.length > 0 && (
             <div className="space-y-2 px-6 py-4">
-              <p className="text-on-surface-variant/60 font-mono text-[10px] tracking-wider uppercase">
+              <p className="text-on-surface-variant text-label-xs font-mono tracking-wider uppercase">
                 Ações
               </p>
               <div className="flex flex-col gap-2">
@@ -360,7 +360,7 @@ export function PurchaseOrdersClient({ orders: initialOrders }: Props) {
                 ].map((h) => (
                   <th
                     key={h}
-                    className="text-label-xs text-on-surface-variant/60 px-4 py-3 text-left font-mono tracking-wider uppercase"
+                    className="text-label-xs text-on-surface-variant px-4 py-3 text-left font-mono tracking-wider uppercase"
                   >
                     {h}
                   </th>
@@ -415,7 +415,7 @@ export function PurchaseOrdersClient({ orders: initialOrders }: Props) {
                   </td>
                   <td className="px-4 py-3">
                     <span
-                      className={`rounded-full border px-2 py-1 font-mono text-[10px] font-bold tracking-wider uppercase ${statusColor[order.status]}`}
+                      className={`text-label-xs rounded-full border px-2 py-1 font-mono font-bold tracking-wider uppercase ${statusColor[order.status]}`}
                     >
                       {statusLabels[order.status]}
                     </span>

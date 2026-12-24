@@ -98,7 +98,7 @@ export function OrderDetailPanel({ order, open, onOpenChange }: Props) {
             <div className="divide-outline-variant/30 flex-1 divide-y overflow-y-auto">
               {/* Cliente / Mecânico */}
               <div className="space-y-3 px-6 py-4">
-                <p className="text-on-surface-variant/60 font-mono text-[10px] tracking-wider uppercase">
+                <p className="text-on-surface-variant text-label-xs font-mono tracking-wider uppercase">
                   Informações
                 </p>
                 <div className="space-y-2">
@@ -138,7 +138,7 @@ export function OrderDetailPanel({ order, open, onOpenChange }: Props) {
                   detail.clientReport ||
                   detail.description) && (
                   <div className="space-y-2 px-6 py-4">
-                    <p className="text-on-surface-variant/60 font-mono text-[10px] tracking-wider uppercase">
+                    <p className="text-on-surface-variant text-label-xs font-mono tracking-wider uppercase">
                       Detalhes
                     </p>
                     {detail.description && (
@@ -167,7 +167,7 @@ export function OrderDetailPanel({ order, open, onOpenChange }: Props) {
               {/* Itens */}
               {detail && detail.items.length > 0 && (
                 <div className="space-y-2 px-6 py-4">
-                  <p className="text-on-surface-variant/60 font-mono text-[10px] tracking-wider uppercase">
+                  <p className="text-on-surface-variant text-label-xs font-mono tracking-wider uppercase">
                     Itens ({detail.items.length})
                   </p>
                   {detail.items.map((item) => (
@@ -175,7 +175,7 @@ export function OrderDetailPanel({ order, open, onOpenChange }: Props) {
                       <span className="text-body-sm text-on-surface max-w-[60%] truncate">
                         {item.description}
                         {!item.approved && (
-                          <span className="text-tertiary ml-2 text-[10px]">
+                          <span className="text-tertiary text-label-xs ml-2">
                             (Pendente)
                           </span>
                         )}
@@ -194,7 +194,7 @@ export function OrderDetailPanel({ order, open, onOpenChange }: Props) {
               )}
               {detail && detail.items.length === 0 && (
                 <div className="space-y-2 px-6 py-4">
-                  <p className="text-on-surface-variant/60 font-mono text-[10px] tracking-wider uppercase">
+                  <p className="text-on-surface-variant text-label-xs font-mono tracking-wider uppercase">
                     Itens (0)
                   </p>
                   <AddOrderItemModal

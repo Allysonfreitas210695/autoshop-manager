@@ -13,7 +13,7 @@ export function StockBadge({ stock, minStock }: Props) {
         <span className="text-label-sm text-error font-mono font-bold">
           {stock}
         </span>
-        <span className="text-on-surface-variant/60 font-mono text-[10px]">
+        <span className="text-on-surface-variant text-label-xs font-mono">
           mín {minStock}
         </span>
       </div>
@@ -27,7 +27,7 @@ export function StockBadge({ stock, minStock }: Props) {
         <span className="text-label-sm text-warning font-mono font-bold">
           {stock}
         </span>
-        <span className="text-on-surface-variant/60 font-mono text-[10px]">
+        <span className="text-on-surface-variant text-label-xs font-mono">
           mín {minStock}
         </span>
       </div>
@@ -39,7 +39,7 @@ export function StockBadge({ stock, minStock }: Props) {
       <span className="text-label-sm text-on-surface font-mono font-bold">
         {stock}
       </span>
-      <span className="text-on-surface-variant/60 font-mono text-[10px]">
+      <span className="text-on-surface-variant text-label-xs font-mono">
         mín {minStock}
       </span>
     </div>

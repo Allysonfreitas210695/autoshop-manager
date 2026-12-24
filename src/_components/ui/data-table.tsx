@@ -46,7 +46,7 @@ export function DataTable<T>({
               <TableHead
                 key={column.id}
                 className={cn(
-                  "text-label-sm text-on-surface-variant/60 font-mono tracking-wider uppercase",
+                  "text-label-sm text-on-surface-variant font-mono tracking-wider uppercase",
                   alignClass[column.align ?? "left"],
                   column.className,
                 )}

@@ -40,7 +40,7 @@ export function StatusChart({ data }: { data: Datum[] }) {
           <span className="text-headline-md text-on-surface font-bold">
             {total}
           </span>
-          <span className="text-label-sm text-on-surface-variant/60 font-mono">
+          <span className="text-label-sm text-on-surface-variant font-mono">
             ORDENS
           </span>
         </div>

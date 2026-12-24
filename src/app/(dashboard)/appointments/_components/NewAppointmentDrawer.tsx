@@ -19,6 +19,7 @@ import type {
   CustomerOption,
   MechanicOption,
 } from "@/_data-access/appointments";
+import { optionalNumber } from "@/_helpers/format";
 import { useAppointmentForm } from "@/_hooks/use-appointment-form";
 
 type Props = {
@@ -68,7 +69,7 @@ export function NewAppointmentDrawer({
         <form onSubmit={handleSubmit} className="space-y-5 px-4 py-5">
           {/* Cliente */}
           <section className="space-y-3">
-            <h3 className="text-label-sm text-on-surface-variant/60 flex items-center gap-2 font-mono tracking-wider uppercase">
+            <h3 className="text-label-sm text-on-surface-variant flex items-center gap-2 font-mono tracking-wider uppercase">
               <User className="size-3.5" /> Cliente &amp; Veículo
             </h3>
             <div className="grid grid-cols-1 gap-3">
@@ -135,7 +136,7 @@ export function NewAppointmentDrawer({
 
           {/* Serviço */}
           <section className="space-y-3">
-            <h3 className="text-label-sm text-on-surface-variant/60 flex items-center gap-2 font-mono tracking-wider uppercase">
+            <h3 className="text-label-sm text-on-surface-variant flex items-center gap-2 font-mono tracking-wider uppercase">
               <Clock className="size-3.5" /> Agendamento
             </h3>
             <div className="grid grid-cols-1 gap-3">
@@ -199,7 +200,7 @@ export function NewAppointmentDrawer({
                     min="15"
                     step="15"
                     placeholder="Ex: 60"
-                    {...register("duration", { valueAsNumber: true })}
+                    {...register("duration", { setValueAs: optionalNumber })}
                   />
                 </div>
               </div>

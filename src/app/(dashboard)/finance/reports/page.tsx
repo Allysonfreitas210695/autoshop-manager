@@ -1,5 +1,5 @@
 import { formatCurrency } from "@/_helpers/format";
-export const metadata = { title: "Relatórios Financeiros — Precision Auto" };
+export const metadata = { title: "Relatórios Financeiros" };
 
 import { ArrowLeft, TrendingDown, TrendingUp } from "lucide-react";
 import Link from "next/link";
@@ -10,7 +10,6 @@ import {
   type CategoryReport,
   getCategoryReport,
   getCostBreakdown,
-  getFinanceMetrics,
   getMonthlyCashFlow,
 } from "@/_data-access/finance";
 import { getReportOrderCount } from "@/_data-access/finance";
@@ -83,7 +82,7 @@ const columns: DataTableColumn<CategoryRow>[] = [
     header: "Status",
     cell: (row) => (
       <span
-        className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase ${statusClass[row.status]}`}
+        className={`text-label-xs rounded-full px-2 py-0.5 font-mono font-bold tracking-wider uppercase ${statusClass[row.status]}`}
       >
         {statusLabel[row.status]}
       </span>
@@ -113,11 +112,10 @@ export default async function FinanceReportsPage({ searchParams }: Props) {
     periodo === "trimestral" || periodo === "anual" ? periodo : "mensal";
   const days = getPeriodDays(activePeriod);
 
-  const [monthlyCashFlow, costBreakdown, metrics, categoryRows, orderCount] =
+  const [monthlyCashFlow, costBreakdown, categoryRows, orderCount] =
     await Promise.all([
       getMonthlyCashFlow(6),
       getCostBreakdown(),
-      getFinanceMetrics(days),
       getCategoryReport(days),
       getReportOrderCount(6),
     ]);
@@ -127,10 +125,10 @@ export default async function FinanceReportsPage({ searchParams }: Props) {
     id: String(i),
   }));
 
-  const lastMonth = monthlyCashFlow[monthlyCashFlow.length - 1];
-  const totalRevenue = lastMonth?.receitas ?? metrics.monthlyRevenue;
-  const totalExpenses = lastMonth?.despesas ?? 0;
-  const totalProfit = lastMonth?.lucro ?? metrics.monthlyProfit;
+  // Os cartões dizem "últimos 6 meses", então somam todos os meses
+  const totalRevenue = monthlyCashFlow.reduce((s, m) => s + m.receitas, 0);
+  const totalExpenses = monthlyCashFlow.reduce((s, m) => s + m.despesas, 0);
+  const totalProfit = totalRevenue - totalExpenses;
 
   // M10: usar contagem real de O.S. como denominador do ticket médio
   const avgTicket = orderCount > 0 ? totalRevenue / orderCount : 0;

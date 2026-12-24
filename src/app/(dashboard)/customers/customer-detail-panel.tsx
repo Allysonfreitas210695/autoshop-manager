@@ -68,7 +68,7 @@ export function CustomerDetailPanel({ customer, open, onOpenChange }: Props) {
                   <p className="text-headline-sm text-secondary font-mono font-bold break-all">
                     {formatCurrency(customer.totalSpent)}
                   </p>
-                  <p className="text-on-surface-variant font-mono text-[10px] tracking-wider uppercase">
+                  <p className="text-on-surface-variant text-label-xs font-mono tracking-wider uppercase">
                     Total Gasto
                   </p>
                 </div>
@@ -76,7 +76,7 @@ export function CustomerDetailPanel({ customer, open, onOpenChange }: Props) {
                   <p className="text-headline-sm text-secondary font-mono font-bold">
                     {customer.visits}
                   </p>
-                  <p className="text-on-surface-variant font-mono text-[10px] tracking-wider uppercase">
+                  <p className="text-on-surface-variant text-label-xs font-mono tracking-wider uppercase">
                     Visitas
                   </p>
                 </div>
@@ -85,7 +85,7 @@ export function CustomerDetailPanel({ customer, open, onOpenChange }: Props) {
               {/* Último veículo */}
               {customer.lastVehicle && (
                 <div className="border-outline-variant border-b p-4">
-                  <p className="text-on-surface-variant/60 mb-2 font-mono text-[10px] tracking-wider uppercase">
+                  <p className="text-on-surface-variant text-label-xs mb-2 font-mono tracking-wider uppercase">
                     Último Veículo
                   </p>
                   <div className="border-outline-variant bg-surface-container flex items-center justify-between rounded-md border px-3 py-2">
@@ -102,7 +102,7 @@ export function CustomerDetailPanel({ customer, open, onOpenChange }: Props) {
               {/* Última visita */}
               {customer.lastVisit && (
                 <div className="p-4">
-                  <p className="text-on-surface-variant/60 mb-2 font-mono text-[10px] tracking-wider uppercase">
+                  <p className="text-on-surface-variant text-label-xs mb-2 font-mono tracking-wider uppercase">
                     Última Visita
                   </p>
                   <p className="text-body-sm text-on-surface font-mono">

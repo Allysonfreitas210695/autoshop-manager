@@ -4,7 +4,7 @@ import { listParts } from "@/_data-access/inventory";
 import { OrderWizard } from "./order-wizard";
 
 export const metadata = {
-  title: "Nova Ordem de Serviço — Precision Auto",
+  title: "Nova Ordem de Serviço",
 };
 
 type Props = {
@@ -13,7 +13,10 @@ type Props = {
 
 export default async function NewOrderPage({ searchParams }: Props) {
   const sp = await searchParams;
-  const [result, parts] = await Promise.all([listCustomers(), listParts()]);
+  const [result, parts] = await Promise.all([
+    listCustomers(1, 1000),
+    listParts(),
+  ]);
   const customers = result.customers;
 
   const preselectedCustomer = sp.customerId

@@ -1,12 +1,13 @@
 "use client";
 
-import { Download, Filter, Search, UserPlus } from "lucide-react";
+import { Download, Search, UserPlus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/_components/ui/button";
 import { DataTable, type DataTableColumn } from "@/_components/ui/data-table";
 import { Input } from "@/_components/ui/input";
+import { Pagination } from "@/_components/ui/pagination";
 import type {
   CustomerRow,
   ListCustomersResult,
@@ -89,30 +90,29 @@ const columns: DataTableColumn<CustomerRow>[] = [
   },
 ];
 
-type Props = { result: ListCustomersResult };
+type Props = { result: ListCustomersResult; query: string };
 
-export function CustomersClient({ result }: Props) {
+export function CustomersClient({ result, query }: Props) {
   const { customers, total, page, pageCount } = result;
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [search, setSearch] = useState("");
-  const [filterOpen, setFilterOpen] = useState(false);
+  const [search, setSearch] = useState(query);
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerRow | null>(
     null,
   );
   const [panelOpen, setPanelOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const filtered =
-    search.trim().length >= 2
-      ? customers.filter(
-          (c) =>
-            c.name.toLowerCase().includes(search.toLowerCase()) ||
-            (c.cpf ?? "").includes(search) ||
-            (c.lastPlate ?? "").toLowerCase().includes(search.toLowerCase()),
-        )
-      : customers;
+  // Busca no servidor: a lista é paginada e o filtro local só via a página atual
+  useEffect(() => {
+    if (search.trim() === query) return;
+    const timer = setTimeout(() => {
+      const q = search.trim();
+      router.replace(q ? `?q=${encodeURIComponent(q)}` : "?");
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search, query, router]);
 
   function openPanel(customer: CustomerRow) {
     setSelectedCustomer(customer);
@@ -170,7 +170,8 @@ export function CustomersClient({ result }: Props) {
               Gestão de Clientes
             </h1>
             <p className="text-label-md text-on-surface-variant mt-1 font-mono">
-              {total} cliente{total !== 1 ? "s" : ""} cadastrado
+              {total} cliente{total !== 1 ? "s" : ""}{" "}
+              {query ? "encontrado" : "cadastrado"}
               {total !== 1 ? "s" : ""}
             </p>
           </div>
@@ -195,15 +196,6 @@ export function CustomersClient({ result }: Props) {
             <Button
               variant="ghost"
               className="text-on-surface-variant gap-2"
-              aria-label="Filtros"
-              onClick={() => setFilterOpen((v) => !v)}
-            >
-              <Filter className="size-4" />
-              <span className="hidden sm:inline">Filtros</span>
-            </Button>
-            <Button
-              variant="ghost"
-              className="text-on-surface-variant gap-2"
               aria-label="Exportar"
               onClick={exportCsv}
             >
@@ -213,24 +205,10 @@ export function CustomersClient({ result }: Props) {
           </div>
         </div>
 
-        {filterOpen && (
-          <div className="border-outline-variant bg-surface-container rounded-lg border p-4">
-            <p className="text-label-sm text-on-surface-variant mb-2 font-mono">
-              Filtrar por nome / e-mail
-            </p>
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Digite para filtrar..."
-              aria-label="Filtro por nome"
-            />
-          </div>
-        )}
-
         <div className="border-outline-variant overflow-hidden rounded-lg border">
           <DataTable
             columns={columns}
-            data={filtered}
+            data={customers}
             getRowId={(row) => row.id}
             onRowClick={openPanel}
             emptyMessage="Nenhum cliente encontrado."
@@ -239,33 +217,9 @@ export function CustomersClient({ result }: Props) {
 
         <div className="border-outline-variant flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-label-sm text-on-surface-variant font-mono">
-            Exibindo {filtered.length} de {total} clientes
+            Exibindo {customers.length} de {total} clientes
           </p>
-          <div className="flex items-center gap-2">
-            <button
-              disabled={page <= 1}
-              onClick={() => goToPage(page - 1)}
-              className="border-outline-variant text-label-sm text-on-surface-variant rounded border px-3 py-1 font-mono disabled:opacity-40"
-            >
-              ← Ant.
-            </button>
-            {Array.from({ length: pageCount }, (_, i) => i + 1).map((p) => (
-              <button
-                key={p}
-                onClick={() => goToPage(p)}
-                className={`text-label-sm rounded border px-3 py-1 font-mono ${p === page ? "border-secondary bg-secondary/10 text-secondary" : "border-outline-variant text-on-surface-variant"}`}
-              >
-                {p}
-              </button>
-            ))}
-            <button
-              disabled={page >= pageCount}
-              onClick={() => goToPage(page + 1)}
-              className="border-outline-variant text-label-sm text-on-surface-variant rounded border px-3 py-1 font-mono disabled:opacity-40"
-            >
-              Próx. →
-            </button>
-          </div>
+          <Pagination page={page} pageCount={pageCount} onChange={goToPage} />
         </div>
       </div>
 

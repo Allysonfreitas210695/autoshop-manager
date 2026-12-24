@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, ilike, or, sql } from "drizzle-orm";
 
 import { db } from "@/_db";
 import {
@@ -10,6 +10,7 @@ import {
   user,
   vehicles,
 } from "@/_db/schema";
+import { isUuid } from "@/_helpers/format";
 
 export type OrderRow = {
   id: string;
@@ -61,20 +62,49 @@ export type ListOrdersResult = {
   page: number;
   pageSize: number;
   pageCount: number;
+  statusCounts: Partial<Record<OrderRow["status"], number>>;
 };
 
 export async function listOrders(
   status?: (typeof serviceOrderStatus.enumValues)[number],
   page = 1,
   pageSize = 20,
+  query = "",
 ): Promise<ListOrdersResult> {
   const customerAlias = user;
-  const where = status ? eq(serviceOrders.status, status) : undefined;
+  const q = query.trim();
+  const pattern = `%${q}%`;
+  const plate = q.replace(/[^a-zA-Z0-9]/g, "");
+  const number = /^#?\d{1,9}$/.test(q) ? Number(q.replace("#", "")) : null;
+  const search = q
+    ? or(
+        ilike(customerAlias.name, pattern),
+        ilike(vehicles.model, pattern),
+        plate
+          ? sql`replace(${vehicles.plate}, '-', '') ilike ${`%${plate}%`}`
+          : undefined,
+        number !== null ? eq(serviceOrders.orderNumber, number) : undefined,
+      )
+    : undefined;
+  const where = and(
+    search,
+    status ? eq(serviceOrders.status, status) : undefined,
+  );
 
-  const [{ total }] = await db
-    .select({ total: count() })
+  // As abas contam todas as ordens da busca, não só a página atual
+  const countRows = await db
+    .select({ status: serviceOrders.status, total: count() })
     .from(serviceOrders)
-    .where(where);
+    .leftJoin(vehicles, eq(serviceOrders.vehicleId, vehicles.id))
+    .leftJoin(customerAlias, eq(serviceOrders.customerId, customerAlias.id))
+    .where(search)
+    .groupBy(serviceOrders.status);
+  const statusCounts: ListOrdersResult["statusCounts"] = Object.fromEntries(
+    countRows.map((r) => [r.status, r.total]),
+  );
+  const total = status
+    ? (statusCounts[status] ?? 0)
+    : countRows.reduce((sum, r) => sum + r.total, 0);
 
   const offset = (page - 1) * pageSize;
 
@@ -131,10 +161,13 @@ export async function listOrders(
     page,
     pageSize,
     pageCount: Math.max(1, Math.ceil(total / pageSize)),
+    statusCounts,
   };
 }
 
 export async function getOrderById(id: string): Promise<OrderDetail | null> {
+  if (!isUuid(id)) return null;
+
   const [order] = await db
     .select()
     .from(serviceOrders)

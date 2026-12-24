@@ -2,7 +2,7 @@ import { listParts } from "@/_data-access/inventory";
 
 import { NewPurchaseOrderClient } from "./_components/NewPurchaseOrderClient";
 
-export const metadata = { title: "Nova Ordem de Compra — Precision Auto" };
+export const metadata = { title: "Nova Ordem de Compra" };
 
 export default async function NewPurchaseOrderPage({
   searchParams,

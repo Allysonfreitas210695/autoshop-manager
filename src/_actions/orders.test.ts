@@ -188,7 +188,7 @@ describe("Phase 6 orders actions wiring (D-01..D-06)", () => {
   });
 
   // Gap Analysis 2: addOrderItemAction
-  it("addOrderItemAction checks stock and deducts if order is in progress", () => {
+  it("addOrderItemAction checks stock and always deducts", () => {
     expect(
       addOrderItemBlock?.body.includes("Estoque insuficiente"),
       "addOrderItemAction must check for insufficient stock",
@@ -196,8 +196,8 @@ describe("Phase 6 orders actions wiring (D-01..D-06)", () => {
 
     expect(
       addOrderItemBlock?.body.includes('status === "in_progress"'),
-      "addOrderItemAction must check if order is in_progress to deduct stock",
-    ).toBe(true);
+      "deleteOrderAction restores every part, so the deduction cannot depend on the status",
+    ).toBe(false);
 
     expect(
       addOrderItemBlock?.body.includes("db.transaction"),

@@ -195,7 +195,7 @@ export function OrderWizard({
                 Nova Ordem de Serviço
               </h1>
             </div>
-            <span className="border-tertiary/30 bg-tertiary/5 text-tertiary shrink-0 rounded-full border px-3 py-1 font-mono text-[10px] tracking-wider uppercase">
+            <span className="border-tertiary/30 bg-tertiary/5 text-tertiary text-label-xs shrink-0 rounded-full border px-3 py-1 font-mono tracking-wider uppercase">
               Aguardando
             </span>
           </div>

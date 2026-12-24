@@ -22,7 +22,7 @@ function PasswordInput({ className, ...props }: PasswordInputProps) {
       <button
         type="button"
         onClick={() => setShow((v) => !v)}
-        className="text-on-surface-variant/60 hover:text-on-surface absolute top-1/2 right-2.5 -translate-y-1/2 transition-colors"
+        className="text-on-surface-variant hover:text-on-surface absolute top-1/2 right-2.5 -translate-y-1/2 transition-colors"
         aria-label={show ? "Ocultar senha" : "Mostrar senha"}
       >
         {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}

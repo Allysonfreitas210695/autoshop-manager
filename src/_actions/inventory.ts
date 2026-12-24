@@ -149,6 +149,11 @@ export const updatePurchaseOrderStatusAction = authActionClient
         .where(eq(purchaseOrders.id, parsedInput.id));
 
       if (!po) throw new ActionError("Ordem de compra não encontrada.");
+      if (po.status === "received" && parsedInput.status !== "received") {
+        throw new ActionError(
+          "Esta ordem já foi recebida e deu entrada no estoque.",
+        );
+      }
 
       await tx
         .update(purchaseOrders)

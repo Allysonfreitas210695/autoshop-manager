@@ -154,7 +154,7 @@ export function Step02Description({ defaultValues, onNext }: Step2Props) {
                     <span className="text-label-sm font-mono font-bold">
                       {type.label}
                     </span>
-                    <span className="text-[10px] leading-tight opacity-70">
+                    <span className="text-label-xs leading-tight opacity-70">
                       {type.description}
                     </span>
                   </button>

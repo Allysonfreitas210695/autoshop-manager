@@ -20,7 +20,7 @@ const statusDot: Record<AppointmentRow["status"], string> = {
 export function AppointmentBadge({ appt }: { appt: AppointmentRow }) {
   return (
     <div
-      className={`flex items-center gap-1 truncate rounded border px-1.5 py-0.5 font-mono text-[10px] font-medium ${statusColor[appt.status]}`}
+      className={`text-label-xs flex items-center gap-1 truncate rounded border px-1.5 py-0.5 font-mono font-medium ${statusColor[appt.status]}`}
     >
       <span
         className={`size-1.5 shrink-0 rounded-full ${statusDot[appt.status]}`}

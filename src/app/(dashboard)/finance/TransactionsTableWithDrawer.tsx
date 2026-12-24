@@ -2,23 +2,23 @@
 
 import { useState } from "react";
 
-import { DataTable, type DataTableColumn } from "@/_components/ui/data-table";
+import { DataTable } from "@/_components/ui/data-table";
 import type { Transaction } from "@/_data-access/finance";
 
 import { EditTransactionDrawer } from "./EditTransactionDrawer";
+import { transactionColumns } from "./transaction-columns";
 
 type Props = {
   transactions: Transaction[];
-  columns: DataTableColumn<Transaction>[];
 };
 
-export function TransactionsTableWithDrawer({ transactions, columns }: Props) {
+export function TransactionsTableWithDrawer({ transactions }: Props) {
   const [editTarget, setEditTarget] = useState<Transaction | null>(null);
 
   return (
     <>
       <DataTable
-        columns={columns}
+        columns={transactionColumns}
         data={transactions}
         getRowId={(row) => row.id}
         emptyMessage="Nenhuma transação encontrada."

@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -61,19 +61,44 @@ export const createOrderAction = authActionClient
     }
 
     const result = await db.transaction(async (tx) => {
+      // "BEA-5D33" e "BEA5D33" são a mesma placa: reaproveita o veículo já salvo
+      const typedPlate = parsedInput.plate.toUpperCase();
+      const [known] = await tx
+        .select({ plate: vehicles.plate, make: vehicles.make })
+        .from(vehicles)
+        .where(
+          sql`replace(${vehicles.plate}, '-', '') = ${typedPlate.replace(/-/g, "")}`,
+        )
+        .limit(1);
+
+      // O assistente preenche "Hyundai HB20" no modelo: tira a marca repetida
+      const make = parsedInput.vehicleMake?.trim() || known?.make;
+      const typedModel = parsedInput.vehicleModel.trim();
+      const model =
+        make && typedModel.toLowerCase().startsWith(`${make.toLowerCase()} `)
+          ? typedModel.slice(make.length).trim()
+          : typedModel;
+
       const [vehicle] = await tx
         .insert(vehicles)
         .values({
-          plate: parsedInput.plate.toUpperCase(),
+          plate: known?.plate ?? typedPlate,
           make: parsedInput.vehicleMake?.trim() || "Não informado",
-          model: parsedInput.vehicleModel,
+          model,
           mileage: parsedInput.mileage ?? null,
+          ownerId: parsedInput.customerId ?? null,
         })
         .onConflictDoUpdate({
           target: vehicles.plate,
           set: {
-            model: parsedInput.vehicleModel,
-            mileage: parsedInput.mileage ?? null,
+            model,
+            // Zero ou vazio não apaga o KM já registrado
+            ...(parsedInput.mileage ? { mileage: parsedInput.mileage } : {}),
+            ...(parsedInput.customerId
+              ? {
+                  ownerId: sql`coalesce(${vehicles.ownerId}, ${parsedInput.customerId})`,
+                }
+              : {}),
             updatedAt: new Date(),
           },
         })
@@ -120,12 +145,23 @@ export const createOrderAction = authActionClient
         (i) => i.itemType === "part" && i.serviceId != null,
       );
       for (const item of partItemsToDecrement) {
-        await tx
+        const updated = await tx
           .update(services)
           .set({
             stockQuantity: sql`${services.stockQuantity} - ${item.quantity}`,
           })
-          .where(eq(services.id, item.serviceId!));
+          .where(
+            and(
+              eq(services.id, item.serviceId!),
+              gte(services.stockQuantity, item.quantity),
+            ),
+          )
+          .returning({ id: services.id });
+        if (updated.length === 0) {
+          throw new ActionError(
+            `Estoque insuficiente para "${item.description}".`,
+          );
+        }
       }
 
       return { id: order.id, orderNumber: order.orderNumber };
@@ -305,16 +341,14 @@ export const addOrderItemAction = authActionClient
           );
         }
 
-        // If order is in_progress, deduct stock immediately
-        if (order.status === "in_progress") {
-          await tx
-            .update(services)
-            .set({
-              stockQuantity: sql`${services.stockQuantity} - ${parsedInput.quantity}`,
-              updatedAt: new Date(),
-            })
-            .where(eq(services.id, parsedInput.serviceId));
-        }
+        // Baixa sempre, como na criação da O.S.: a exclusão devolve todos os itens
+        await tx
+          .update(services)
+          .set({
+            stockQuantity: sql`${services.stockQuantity} - ${parsedInput.quantity}`,
+            updatedAt: new Date(),
+          })
+          .where(eq(services.id, parsedInput.serviceId));
       }
 
       await tx.insert(serviceOrderItems).values({

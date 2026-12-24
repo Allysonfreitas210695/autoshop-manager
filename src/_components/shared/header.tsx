@@ -80,7 +80,7 @@ export function Header({
   const hasNotifications = notifications.length > 0;
 
   return (
-    <header className="border-outline-variant bg-surface sticky top-0 z-30 border-b">
+    <header className="border-outline-variant bg-surface sticky top-0 z-30 border-b print:hidden">
       {/* Barra de busca mobile */}
       {searchOpen && (
         <div className="flex items-center gap-2 px-4 py-2 sm:hidden">
@@ -133,7 +133,7 @@ export function Header({
 
           <nav
             aria-label="Breadcrumb"
-            className="hidden min-w-0 items-center gap-1.5 sm:flex"
+            className="hidden min-w-0 shrink-0 items-center gap-1.5 md:flex"
           >
             {crumbs.map((crumb, index) => (
               <span key={crumb.href} className="flex items-center gap-1.5">
@@ -233,7 +233,7 @@ export function Header({
                             {n.description}
                           </p>
                         </div>
-                        <span className="text-label-xs text-on-surface-variant/60 shrink-0 font-mono">
+                        <span className="text-label-xs text-on-surface-variant shrink-0 font-mono">
                           {n.time}
                         </span>
                       </div>

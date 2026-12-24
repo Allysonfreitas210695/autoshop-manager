@@ -73,7 +73,7 @@ export function InventoryClient({ initialParts, metrics }: Props) {
       className: "hidden sm:table-cell",
       cell: (row) => (
         <span className="border-outline-variant bg-surface-container text-on-surface-variant inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[11px]">
-          {row.category}
+          {row.category ?? "Sem categoria"}
         </span>
       ),
     },
@@ -186,7 +186,7 @@ export function InventoryClient({ initialParts, metrics }: Props) {
           >
             <div className="flex items-center gap-1.5">
               <Icon className={`${color} size-4 shrink-0 sm:size-5`} />
-              <p className="text-on-surface-variant font-mono text-[9px] tracking-wider uppercase sm:text-[10px]">
+              <p className="text-on-surface-variant sm:text-label-xs font-mono text-[9px] tracking-wider uppercase">
                 {label}
               </p>
             </div>
@@ -198,7 +198,7 @@ export function InventoryClient({ initialParts, metrics }: Props) {
         <div className="border-outline-variant bg-surface-container rounded-lg border p-3 sm:p-4">
           <div className="flex items-center gap-1.5">
             <PackageSearch className="text-tertiary size-4 shrink-0 sm:size-5" />
-            <p className="text-on-surface-variant font-mono text-[9px] tracking-wider uppercase sm:text-[10px]">
+            <p className="text-on-surface-variant sm:text-label-xs font-mono text-[9px] tracking-wider uppercase">
               Valor Total
             </p>
           </div>
@@ -233,7 +233,7 @@ export function InventoryClient({ initialParts, metrics }: Props) {
           aria-label="Buscar peças"
         />
         {isSearching && (
-          <span className="text-on-surface-variant absolute top-1/2 right-3 -translate-y-1/2 animate-pulse font-mono text-[10px]">
+          <span className="text-on-surface-variant text-label-xs absolute top-1/2 right-3 -translate-y-1/2 animate-pulse font-mono">
             buscando...
           </span>
         )}

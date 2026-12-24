@@ -44,13 +44,30 @@ export type ListCustomersResult = {
 export async function listCustomers(
   page = 1,
   pageSize = 20,
+  query = "",
 ): Promise<ListCustomersResult> {
   const offset = (page - 1) * pageSize;
+  const q = query.trim();
+  const pattern = `%${q}%`;
+  const digits = q.replace(/[^a-zA-Z0-9]/g, "");
+  const where = and(
+    eq(user.role, "customer"),
+    q
+      ? or(
+          ilike(user.name, pattern),
+          ilike(user.email, pattern),
+          ilike(user.cpf, pattern),
+          digits
+            ? sql`exists (select 1 from ${vehicles} where ${vehicles.ownerId} = ${user.id} and replace(${vehicles.plate}, '-', '') ilike ${`%${digits}%`})`
+            : undefined,
+        )
+      : undefined,
+  );
 
   const [{ total }] = await db
     .select({ total: count() })
     .from(user)
-    .where(eq(user.role, "customer"));
+    .where(where);
 
   const rows = await db
     .select({
@@ -66,7 +83,7 @@ export async function listCustomers(
     })
     .from(user)
     .leftJoin(serviceOrders, eq(serviceOrders.customerId, user.id))
-    .where(eq(user.role, "customer"))
+    .where(where)
     .groupBy(user.id)
     .orderBy(user.name)
     .limit(pageSize)

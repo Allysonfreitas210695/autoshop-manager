@@ -1,5 +1,7 @@
-import { formatCurrency } from "@/_helpers/format";
-export const metadata = { title: "Dashboard — Precision Auto" };
+import { formatCurrency, formatDateTime } from "@/_helpers/format";
+export const metadata = { title: "Dashboard" };
+
+import Link from "next/link";
 
 import { MetricCard } from "@/_components/dashboard/metric-card";
 import { StatusChart } from "@/_components/dashboard/status-chart";
@@ -98,15 +100,9 @@ export default async function DashboardPage() {
   }));
 
   const upcomingDeliveries: TimelineNode[] = upcomingRaw.map((o, i) => {
-    const timeStr = o.dueAt
-      ? o.dueAt.toLocaleTimeString("pt-BR", {
-          hour: "2-digit",
-          minute: "2-digit",
-        })
-      : "—";
     return {
       id: o.id,
-      title: timeStr,
+      title: o.dueAt ? formatDateTime(o.dueAt) : "Sem prazo",
       subtitle: `${o.plate} · ${o.customer ?? o.vehicle}`,
       state: i === 0 ? "active" : "upcoming",
     };
@@ -147,8 +143,8 @@ export default async function DashboardPage() {
         />
         <MetricCard
           label="Total de O.S."
-          value={orders.length}
-          icon="dollarSign"
+          value={ordersResult.total}
+          icon="files"
           hint="Todas as ordens"
           accent="tertiary"
         />
@@ -160,16 +156,16 @@ export default async function DashboardPage() {
             <h2 className="text-label-lg text-on-surface font-mono font-semibold tracking-wider uppercase">
               Ordens Recentes
             </h2>
-            <a
+            <Link
               href="/orders"
               className="text-label-sm text-secondary font-mono hover:underline"
             >
               Ver todas
-            </a>
+            </Link>
           </div>
           <DataTable
             columns={orderColumns}
-            data={orders.slice(0, 4)}
+            data={orders.slice(0, 8)}
             getRowId={(row) => row.id}
           />
         </Card>
@@ -186,7 +182,10 @@ export default async function DashboardPage() {
             <h2 className="text-label-lg text-on-surface mb-4 font-mono font-semibold tracking-wider uppercase">
               Próximas Entregas
             </h2>
-            <ServiceTimeline nodes={upcomingDeliveries} />
+            <ServiceTimeline
+              nodes={upcomingDeliveries}
+              orientation="vertical"
+            />
           </Card>
         </div>
       </div>

@@ -3,8 +3,9 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
+import { Button } from "@/_components/ui/button";
 import { DataTable, type DataTableColumn } from "@/_components/ui/data-table";
-import { StatusChip } from "@/_components/ui/status-chip";
+import { Pagination } from "@/_components/ui/pagination";
 import type { ListOrdersResult, OrderRow } from "@/_data-access/orders";
 import { formatCurrency, formatDateTime } from "@/_helpers/format";
 import { useUpdateOrderStatus } from "@/_hooks/use-update-order-status";
@@ -21,24 +22,29 @@ const STATUS_OPTIONS: { label: string; value: OrderStatus }[] = [
   { label: "Atrasado", value: "delayed" },
 ];
 
+const STATUS_STYLE: Record<OrderStatus, string> = {
+  pending: "border-status-pending bg-status-pending/20",
+  in_progress: "border-status-progress/60 bg-status-progress/20",
+  completed: "border-status-completed/60 bg-status-completed/20",
+  delayed: "border-status-delayed/60 bg-status-delayed/20",
+};
+
 function OrderStatusCell({ id, status }: { id: string; status: OrderStatus }) {
   const { execute, optimisticStatus } = useUpdateOrderStatus(id, status);
   return (
-    <div className="flex flex-col gap-1">
-      <StatusChip status={optimisticStatus} />
-      <select
-        value={optimisticStatus}
-        onChange={(e) => execute({ id, status: e.target.value as OrderStatus })}
-        onClick={(e) => e.stopPropagation()}
-        className="border-outline-variant bg-surface text-on-surface-variant rounded border px-1 py-0.5 font-mono text-[10px]"
-      >
-        {STATUS_OPTIONS.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
-    </div>
+    <select
+      value={optimisticStatus}
+      onChange={(e) => execute({ id, status: e.target.value as OrderStatus })}
+      onClick={(e) => e.stopPropagation()}
+      aria-label="Status da ordem"
+      className={`text-label-md text-on-surface [&>option]:bg-surface-container min-h-9 w-36 rounded-full border px-3 font-mono font-bold ${STATUS_STYLE[optimisticStatus]}`}
+    >
+      {STATUS_OPTIONS.map((opt) => (
+        <option key={opt.value} value={opt.value}>
+          {opt.label}
+        </option>
+      ))}
+    </select>
   );
 }
 
@@ -121,29 +127,33 @@ const columns: DataTableColumn<OrderRow>[] = [
   },
 ];
 
-type Props = { result: ListOrdersResult };
+type Props = {
+  result: ListOrdersResult;
+  status?: OrderStatus;
+  query: string;
+};
 
-export function OrdersClient({ result }: Props) {
-  const { rows: orders, page, pageCount, total } = result;
+export function OrdersClient({ result, status, query }: Props) {
+  const { rows: orders, page, pageCount, total, statusCounts } = result;
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [activeFilter, setActiveFilter] = useState<OrderStatus | "all">("all");
+  const activeFilter = status ?? "all";
   const [selectedOrder, setSelectedOrder] = useState<OrderRow | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
 
-  const filtered =
-    activeFilter === "all"
-      ? orders
-      : orders.filter((o) => o.status === activeFilter);
+  const allCount = Object.values(statusCounts).reduce((s, n) => s + n, 0);
 
   function openPanel(order: OrderRow) {
     setSelectedOrder(order);
     setPanelOpen(true);
   }
 
-  function navigatePage(newPage: number) {
+  function navigate(changes: Record<string, string | null>) {
     const params = new URLSearchParams(searchParams.toString());
-    params.set("page", String(newPage));
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) params.set(key, value);
+      else params.delete(key);
+    }
     router.push(`/orders?${params.toString()}`);
   }
 
@@ -156,13 +166,22 @@ export function OrdersClient({ result }: Props) {
               Gestão de Ordens de Serviço
             </h1>
             <p className="text-label-md text-on-surface-variant mt-1 font-mono">
-              {filtered.length} ordem{filtered.length !== 1 ? "s" : ""}{" "}
-              encontrada
-              {filtered.length !== 1 ? "s" : ""}
+              {total} {total === 1 ? "ordem encontrada" : "ordens encontradas"}
+              {query && ` para “${query}”`}
             </p>
           </div>
           <NewOrderDrawer />
         </div>
+
+        {query && (
+          <Button
+            variant="outline"
+            className="h-10"
+            onClick={() => navigate({ q: null, page: null })}
+          >
+            Limpar busca
+          </Button>
+        )}
 
         <div
           role="tablist"
@@ -172,16 +191,19 @@ export function OrdersClient({ result }: Props) {
           {STATUS_FILTER_TABS.map((tab) => {
             const isActive = activeFilter === tab.value;
             const count =
-              tab.value === "all"
-                ? orders.length
-                : orders.filter((o) => o.status === tab.value).length;
+              tab.value === "all" ? allCount : (statusCounts[tab.value] ?? 0);
             return (
               <button
                 key={tab.value}
                 role="tab"
                 aria-selected={isActive}
-                onClick={() => setActiveFilter(tab.value)}
-                className={`text-label-sm flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono transition-colors ${
+                onClick={() =>
+                  navigate({
+                    status: tab.value === "all" ? null : tab.value,
+                    page: null,
+                  })
+                }
+                className={`text-label-sm flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 font-mono transition-colors ${
                   isActive
                     ? "border-secondary bg-secondary/10 text-secondary"
                     : "border-outline-variant bg-surface-container text-on-surface-variant hover:border-secondary/50 hover:text-on-surface"
@@ -189,7 +211,7 @@ export function OrdersClient({ result }: Props) {
               >
                 {tab.label}
                 <span
-                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                  className={`text-label-xs rounded-full px-1.5 py-0.5 font-bold ${
                     isActive
                       ? "bg-secondary text-surface"
                       : "bg-surface-container-highest text-on-surface-variant"
@@ -205,7 +227,7 @@ export function OrdersClient({ result }: Props) {
         <div className="border-outline-variant overflow-hidden rounded-lg border">
           <DataTable
             columns={columns}
-            data={filtered}
+            data={orders}
             getRowId={(row) => row.id}
             onRowClick={openPanel}
             emptyMessage="Nenhuma ordem encontrada para este filtro."
@@ -216,35 +238,11 @@ export function OrdersClient({ result }: Props) {
           <p className="text-label-sm text-on-surface-variant font-mono">
             Exibindo {orders.length} de {total} resultados
           </p>
-          <div className="flex items-center gap-2">
-            <button
-              disabled={page <= 1}
-              onClick={() => navigatePage(page - 1)}
-              className="border-outline-variant text-label-sm text-on-surface-variant rounded border px-3 py-1 font-mono disabled:opacity-40"
-            >
-              ← Ant.
-            </button>
-            {Array.from({ length: pageCount }, (_, i) => i + 1).map((p) => (
-              <button
-                key={p}
-                onClick={() => navigatePage(p)}
-                className={`text-label-sm rounded border px-3 py-1 font-mono ${
-                  p === page
-                    ? "border-secondary bg-secondary/10 text-secondary"
-                    : "border-outline-variant text-on-surface-variant"
-                }`}
-              >
-                {p}
-              </button>
-            ))}
-            <button
-              disabled={page >= pageCount}
-              onClick={() => navigatePage(page + 1)}
-              className="border-outline-variant text-label-sm text-on-surface-variant rounded border px-3 py-1 font-mono disabled:opacity-40"
-            >
-              Próx. →
-            </button>
-          </div>
+          <Pagination
+            page={page}
+            pageCount={pageCount}
+            onChange={(p) => navigate({ page: String(p) })}
+          />
         </div>
       </div>
 

@@ -15,6 +15,7 @@ const ALWAYS_PUBLIC_PREFIXES = [
   "/api/auth",
   "/api/setup-admin",
   "/track",
+  "/feedback",
   "/_next",
   "/terms",
   "/privacy",

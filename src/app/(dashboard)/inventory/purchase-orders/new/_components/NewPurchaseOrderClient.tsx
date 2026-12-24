@@ -273,7 +273,7 @@ export function NewPurchaseOrderClient({ parts, preselectedPartId }: Props) {
                       ].map((h) => (
                         <th
                           key={h}
-                          className="text-label-xs text-on-surface-variant/60 px-3 py-2 text-left font-mono tracking-wider uppercase"
+                          className="text-label-xs text-on-surface-variant px-3 py-2 text-left font-mono tracking-wider uppercase"
                         >
                           {h}
                         </th>
@@ -389,7 +389,7 @@ export function NewPurchaseOrderClient({ parts, preselectedPartId }: Props) {
               </p>
             )}
             {(!supplier || items.length === 0) && (
-              <p className="text-label-xs text-on-surface-variant/60 text-center">
+              <p className="text-label-xs text-on-surface-variant text-center">
                 {!supplier
                   ? "Informe o fornecedor"
                   : "Adicione ao menos um item"}

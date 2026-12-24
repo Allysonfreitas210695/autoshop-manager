@@ -12,7 +12,9 @@ import { type LoginInput, loginSchema } from "@/_schemas/auth";
 export function useLoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTo = searchParams.get("redirect") ?? "/";
+  const requested = searchParams.get("redirect") ?? "/";
+  // Só caminhos internos: "//site" ou "https://site" levariam para fora
+  const redirectTo = /^\/(?![\/\\])/.test(requested) ? requested : "/";
   const [pending, setPending] = useState(false);
 
   const {

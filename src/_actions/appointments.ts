@@ -11,7 +11,7 @@ import { ActionError, authActionClient } from "@/_lib/safe-action";
 export const createAppointmentAction = authActionClient
   .schema(
     z.object({
-      customerId: z.uuid().optional(),
+      customerId: z.string().min(1).optional(),
       vehicleId: z.uuid().optional(),
       mechanicId: z.string().optional(),
       scheduledAt: z.string().datetime(),
@@ -42,7 +42,7 @@ export const updateAppointmentAction = authActionClient
   .schema(
     z.object({
       id: z.uuid(),
-      customerId: z.uuid().optional(),
+      customerId: z.string().min(1).optional(),
       vehicleId: z.uuid().optional(),
       mechanicId: z.string().optional(),
       scheduledAt: z.string().datetime(),
@@ -61,10 +61,7 @@ export const updateAppointmentAction = authActionClient
       where: eq(appointments.id, id),
     });
     if (!existing) throw new ActionError("Agendamento não encontrado.");
-    if (
-      ctx.user.role === "customer" &&
-      existing.customerId !== ctx.user.id
-    ) {
+    if (ctx.user.role === "customer" && existing.customerId !== ctx.user.id) {
       throw new ActionError("Não autorizado.");
     }
 
@@ -104,10 +101,7 @@ export const updateAppointmentStatusAction = authActionClient
       where: eq(appointments.id, parsedInput.id),
     });
     if (!existing) throw new ActionError("Agendamento não encontrado.");
-    if (
-      ctx.user.role === "customer" &&
-      existing.customerId !== ctx.user.id
-    ) {
+    if (ctx.user.role === "customer" && existing.customerId !== ctx.user.id) {
       throw new ActionError("Não autorizado.");
     }
 

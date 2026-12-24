@@ -1,3 +1,4 @@
+import { Wrench } from "lucide-react";
 import type { ReactNode } from "react";
 
 export default function PublicLayout({ children }: { children: ReactNode }) {
@@ -5,7 +6,9 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
     <div className="bg-surface text-on-surface min-h-screen">
       <header className="border-outline-variant/30 border-b px-4 py-4">
         <div className="mx-auto flex max-w-2xl items-center gap-3">
-          <div className="bg-secondary size-7 rounded-md" />
+          <span className="bg-secondary-container text-on-secondary-container flex size-9 shrink-0 items-center justify-center rounded-lg">
+            <Wrench className="size-5" />
+          </span>
           <div>
             <p className="text-label-lg text-on-surface font-mono font-bold tracking-wider uppercase">
               Precision Auto

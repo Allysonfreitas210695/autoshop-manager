@@ -8,7 +8,6 @@ import {
   User,
   Wrench,
 } from "lucide-react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ServiceTimeline } from "@/_components/ui/service-timeline";
@@ -97,7 +96,7 @@ export async function generateMetadata({ params }: Props) {
   const order = await getOrderById(id);
   if (!order) return { title: "Ordem não encontrada" };
   return {
-    title: `Rastreamento · O.S. ${id}`,
+    title: `Rastreamento · O.S. #${order.orderNumber}`,
     description: `Acompanhe o status do seu veículo ${order.vehicle} na Precision Auto.`,
     robots: { index: false, follow: false },
   };
@@ -133,9 +132,9 @@ export default async function TrackPage({ params }: Props) {
           <div>
             <div className="flex items-center gap-2">
               <FileText className="text-secondary size-5" />
-              <span className="text-label-lg text-on-surface font-mono font-bold tracking-wider uppercase">
-                {order.id}
-              </span>
+              <h1 className="text-label-lg text-on-surface font-mono font-bold tracking-wider uppercase">
+                O.S. #{order.orderNumber}
+              </h1>
             </div>
             <p className="text-label-sm text-on-surface-variant mt-1 font-mono">
               Entrada em {entryDateFormatted}
@@ -156,7 +155,7 @@ export default async function TrackPage({ params }: Props) {
                 Cliente
               </p>
               <p className="text-body-md text-on-surface font-medium">
-                {order.customer}
+                {order.customer ?? "Não informado"}
               </p>
             </div>
           </div>
@@ -170,7 +169,9 @@ export default async function TrackPage({ params }: Props) {
                 {order.vehicle} · {order.plate}
               </p>
               <p className="text-label-sm text-on-surface-variant font-mono">
-                {order.vehicleYear} · {order.vehicleColor}
+                {[order.vehicleYear, order.vehicleColor]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
             </div>
           </div>
@@ -181,7 +182,7 @@ export default async function TrackPage({ params }: Props) {
                 Mecânico Responsável
               </p>
               <p className="text-body-md text-on-surface font-medium">
-                {order.mechanic}
+                {order.mechanic ?? "A definir"}
               </p>
             </div>
           </div>
@@ -204,7 +205,7 @@ export default async function TrackPage({ params }: Props) {
         <h2 className="text-label-sm text-on-surface-variant mb-4 font-mono tracking-wider uppercase">
           Progresso do Serviço
         </h2>
-        <ServiceTimeline nodes={timelineNodes} orientation="horizontal" />
+        <ServiceTimeline nodes={timelineNodes} orientation="vertical" />
       </div>
 
       {/* Pending budget approval */}
@@ -221,13 +222,13 @@ export default async function TrackPage({ params }: Props) {
             {pendingItems.length === 1 ? "item aguarda" : "itens aguardam"} sua
             aprovação para prosseguir com o serviço.
           </p>
-          <Link
-            href={`/orders/${order.id}/budget`}
-            className="bg-tertiary text-surface hover:bg-tertiary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2 font-mono text-sm font-bold transition-colors"
+          <a
+            href={`tel:${shop.phone.replace(/\D/g, "")}`}
+            className="bg-tertiary text-surface hover:bg-tertiary/90 inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 font-mono text-sm font-bold transition-colors"
           >
             <CheckCircle2 className="size-4" />
-            Revisar e Aprovar Orçamento
-          </Link>
+            Ligar para a oficina e aprovar
+          </a>
         </div>
       )}
 
@@ -241,7 +242,9 @@ export default async function TrackPage({ params }: Props) {
             <p className="text-label-xs text-on-surface-variant mb-1 font-mono tracking-wider uppercase">
               Relato do Cliente
             </p>
-            <p className="text-body-sm text-on-surface">{order.clientReport}</p>
+            <p className="text-body-sm text-on-surface">
+              {order.clientReport ?? "Não informado"}
+            </p>
           </div>
           {order.diagnosis && (
             <div>
@@ -299,7 +302,9 @@ export default async function TrackPage({ params }: Props) {
         <TrackQrCode orderId={order.id} />
         <p className="text-label-sm text-on-surface-variant font-mono">
           Código da O.S.:{" "}
-          <span className="text-on-surface font-bold">{order.id}</span>
+          <span className="text-on-surface font-bold">
+            #{order.orderNumber}
+          </span>
         </p>
         <div className="mt-4 flex items-center justify-center gap-4 text-center">
           <div className="flex items-center gap-1.5">

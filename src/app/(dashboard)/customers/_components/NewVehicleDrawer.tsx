@@ -16,6 +16,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/_components/ui/sheet";
+import { optionalNumber } from "@/_helpers/format";
 import { useNewVehicleForm } from "@/_hooks/use-new-vehicle-form";
 
 type Props = {
@@ -127,7 +128,7 @@ export function NewVehicleDrawer({ open, onClose, customerId }: Props) {
                 id="year"
                 type="number"
                 placeholder="2020"
-                {...register("year", { valueAsNumber: true })}
+                {...register("year", { setValueAs: optionalNumber })}
               />
             </div>
             <div className="space-y-1.5">
@@ -152,7 +153,7 @@ export function NewVehicleDrawer({ open, onClose, customerId }: Props) {
               id="mileage"
               type="number"
               placeholder="50000"
-              {...register("mileage", { valueAsNumber: true })}
+              {...register("mileage", { setValueAs: optionalNumber })}
             />
           </div>
         </form>

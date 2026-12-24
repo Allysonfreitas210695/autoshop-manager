@@ -49,8 +49,8 @@ export function StepIndicator({ currentStep }: StepIndicatorProps) {
                   )}
                 </div>
                 <span
-                  className={`hidden text-center font-mono text-[10px] tracking-wider uppercase sm:block ${
-                    isActive ? "text-secondary" : "text-on-surface-variant/60"
+                  className={`text-label-xs hidden text-center font-mono tracking-wider uppercase sm:block ${
+                    isActive ? "text-secondary" : "text-on-surface-variant"
                   }`}
                 >
                   {step.label}
@@ -79,7 +79,7 @@ export function StepIndicator({ currentStep }: StepIndicatorProps) {
           }}
         />
       </div>
-      <p className="text-on-surface-variant/60 mt-1 text-right font-mono text-[10px]">
+      <p className="text-on-surface-variant text-label-xs mt-1 text-right font-mono">
         Preenchimento:{" "}
         {Math.round(((currentStep - 1) / (STEPS.length - 1)) * 100)}%
       </p>

@@ -5,6 +5,7 @@ import {
 } from "next-safe-action";
 
 import { auth } from "@/_lib/auth";
+import { isStaff } from "@/_lib/roles";
 
 export class ActionError extends Error {}
 
@@ -26,6 +27,11 @@ export const authActionClient = actionClient.use(async ({ next }) => {
 
   if (!session) {
     throw new ActionError("Não autenticado.");
+  }
+
+  // O cadastro é aberto e cria contas "customer": só a equipe opera o sistema.
+  if (!isStaff(session.user.role)) {
+    throw new ActionError("Não autorizado.");
   }
 
   return next({

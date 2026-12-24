@@ -49,7 +49,7 @@ export default async function BudgetPage({ params }: Props) {
                   Aprovação de Orçamento
                 </h1>
                 <p className="text-label-sm text-on-surface-variant font-mono">
-                  O.S. {order.id}
+                  O.S. #{order.orderNumber}
                 </p>
               </div>
             </div>
@@ -62,7 +62,7 @@ export default async function BudgetPage({ params }: Props) {
         {/* Dados do cliente e veículo */}
         <div className="grid gap-4 sm:grid-cols-2">
           <Card className="p-4">
-            <p className="text-on-surface-variant/60 mb-3 font-mono text-[10px] tracking-wider uppercase">
+            <p className="text-on-surface-variant text-label-xs mb-3 font-mono tracking-wider uppercase">
               Cliente
             </p>
             <div className="flex items-center gap-3">
@@ -82,12 +82,14 @@ export default async function BudgetPage({ params }: Props) {
           </Card>
 
           <Card className="p-4">
-            <p className="text-on-surface-variant/60 mb-3 font-mono text-[10px] tracking-wider uppercase">
+            <p className="text-on-surface-variant text-label-xs mb-3 font-mono tracking-wider uppercase">
               Veículo
             </p>
             <p className="text-on-surface font-medium">{order.vehicle}</p>
             <p className="text-label-sm text-on-surface-variant font-mono">
-              {order.vehicleYear} · {order.vehicleColor}
+              {[order.vehicleYear, order.vehicleColor]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
             <p className="text-label-md text-secondary font-mono font-bold">
               {order.plate}
@@ -101,7 +103,7 @@ export default async function BudgetPage({ params }: Props) {
 
         {/* Diagnóstico */}
         <Card className="p-4">
-          <p className="text-on-surface-variant/60 mb-2 font-mono text-[10px] tracking-wider uppercase">
+          <p className="text-on-surface-variant text-label-xs mb-2 font-mono tracking-wider uppercase">
             Diagnóstico Técnico
           </p>
           <p className="text-body-sm text-on-surface">{order.diagnosis}</p>
@@ -145,7 +147,7 @@ export default async function BudgetPage({ params }: Props) {
                     {formatCurrency(item.quantity * Number(item.unitPrice))}
                   </p>
                   {!item.approved && (
-                    <p className="text-tertiary font-mono text-[10px] uppercase">
+                    <p className="text-tertiary text-label-xs font-mono uppercase">
                       Pendente
                     </p>
                   )}

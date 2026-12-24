@@ -4,7 +4,7 @@ import { animate, motion, useMotionValue, useTransform } from "framer-motion";
 import {
   CalendarClock,
   ClipboardList,
-  DollarSign,
+  Files,
   type LucideIcon,
   Wrench,
 } from "lucide-react";
@@ -18,7 +18,7 @@ const iconMap = {
   clipboardList: ClipboardList,
   wrench: Wrench,
   calendarClock: CalendarClock,
-  dollarSign: DollarSign,
+  files: Files,
 } satisfies Record<string, LucideIcon>;
 
 export type MetricIconName = keyof typeof iconMap;

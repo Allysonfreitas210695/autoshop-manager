@@ -16,7 +16,7 @@ import { Label } from "@/_components/ui/label";
 import { PasswordInput } from "@/_components/ui/password-input";
 import { useLoginForm } from "@/_hooks/use-login-form";
 
-export function LoginForm() {
+export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
   const { register, handleSubmit, errors, pending, redirectTo, onSubmit } =
     useLoginForm();
 
@@ -27,14 +27,18 @@ export function LoginForm() {
         <CardDescription>Acesse o painel da oficina.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <GoogleButton redirectTo={redirectTo} />
-        <div className="flex items-center gap-3">
-          <span className="bg-outline-variant h-px flex-1" />
-          <span className="text-label-sm text-on-surface-variant/60 font-mono">
-            OU
-          </span>
-          <span className="bg-outline-variant h-px flex-1" />
-        </div>
+        {googleEnabled && (
+          <>
+            <GoogleButton redirectTo={redirectTo} />
+            <div className="flex items-center gap-3">
+              <span className="bg-outline-variant h-px flex-1" />
+              <span className="text-label-sm text-on-surface-variant font-mono">
+                OU
+              </span>
+              <span className="bg-outline-variant h-px flex-1" />
+            </div>
+          </>
+        )}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="email" className="text-label-md font-mono">

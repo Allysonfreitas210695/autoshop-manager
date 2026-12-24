@@ -8,6 +8,7 @@ export const metadata: Metadata = {
 import { Header } from "@/_components/shared/header";
 import { Sidebar } from "@/_components/shared/sidebar";
 import { getNotifications } from "@/_data-access/dashboard";
+import { isStaff } from "@/_lib/roles";
 import { getSession } from "@/_lib/session";
 
 export default async function DashboardLayout({
@@ -21,12 +22,16 @@ export default async function DashboardLayout({
     redirect("/login");
   }
 
+  if (!isStaff(session.user.role)) {
+    redirect("/sem-acesso");
+  }
+
   const notifications = await getNotifications();
 
   return (
     <div className="bg-surface min-h-screen">
       <Sidebar />
-      <div className="flex min-h-screen flex-col lg:ml-64">
+      <div className="flex min-h-screen flex-col lg:ml-64 print:ml-0">
         <Header
           user={{
             name: session.user.name,
@@ -35,7 +40,7 @@ export default async function DashboardLayout({
           }}
           notifications={notifications}
         />
-        <main className="flex-1 p-4 md:p-6">{children}</main>
+        <main className="flex-1 p-4 md:p-6 print:p-0">{children}</main>
       </div>
     </div>
   );

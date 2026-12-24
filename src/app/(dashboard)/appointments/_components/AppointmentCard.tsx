@@ -51,7 +51,7 @@ export function AppointmentCard({ appt, onStatusChange, onEdit }: Props) {
           </p>
         </div>
         <span
-          className={`shrink-0 rounded-full border px-2 py-1 font-mono text-[10px] font-bold tracking-wider uppercase ${statusColor[appt.status]}`}
+          className={`text-label-xs shrink-0 rounded-full border px-2 py-1 font-mono font-bold tracking-wider uppercase ${statusColor[appt.status]}`}
         >
           {statusLabels[appt.status]}
         </span>
