@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { deleteOrderAction, getOrderDetailAction } from "@/_actions/orders";
+import { CopyLinkButton } from "@/_components/shared/copy-link-button";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -230,6 +231,11 @@ export function OrderDetailPanel({ order, open, onOpenChange }: Props) {
                 <ExternalLink className="size-4" />
                 Ver Ficha Completa
               </Link>
+              <CopyLinkButton
+                path={`/track/${order.id}`}
+                label="Copiar link de rastreamento"
+                className="w-full"
+              />
               <AlertDialog>
                 <AlertDialogTrigger
                   render={
@@ -274,18 +280,11 @@ export function OrderDetailPanel({ order, open, onOpenChange }: Props) {
               </AlertDialog>
 
               {order.status === "completed" && (
-                <Button
-                  variant="outline"
-                  className="border-secondary/30 text-secondary hover:bg-secondary/10 mt-2 w-full gap-2"
-                  onClick={() => {
-                    const url = `${window.location.origin}/feedback/${order.id}`;
-                    navigator.clipboard.writeText(url);
-                    toast.success("Link de pesquisa copiado!");
-                  }}
-                >
-                  <Clipboard className="size-4" />
-                  Copiar Link de Pesquisa de NPS
-                </Button>
+                <CopyLinkButton
+                  path={`/feedback/${order.id}`}
+                  label="Copiar link da pesquisa"
+                  className="w-full"
+                />
               )}
             </div>
           </>

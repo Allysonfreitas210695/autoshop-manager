@@ -1,6 +1,7 @@
 import { FileText } from "lucide-react";
 import { notFound } from "next/navigation";
 
+import { CopyLinkButton } from "@/_components/shared/copy-link-button";
 import { Card } from "@/_components/ui/card";
 import { getShopOrderById } from "@/_data-access/orders";
 import { ITEM_STATUS_LABEL, itemStatus } from "@/_helpers/budget";
@@ -213,6 +214,11 @@ export default async function BudgetPage({ params }: Props) {
               <ConfirmApprovalButton
                 orderId={id}
                 itemIds={pendingItems.map((i) => i.id)}
+              />
+              <CopyLinkButton
+                path={`/track/${id}`}
+                label="Copiar link para o cliente"
+                className="w-full"
               />
               <DownloadPdfButtonFull orderId={id} />
             </div>
