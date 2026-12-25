@@ -35,6 +35,7 @@ import {
 } from "@/_components/ui/sheet";
 import { StatusChip } from "@/_components/ui/status-chip";
 import type { OrderDetail, OrderRow } from "@/_data-access/orders";
+import { ITEM_STATUS_LABEL, itemStatus } from "@/_helpers/budget";
 import { formatCurrency, formatDate, formatDateTime } from "@/_helpers/format";
 
 import { AddOrderItemModal } from "./AddOrderItemModal";
@@ -176,7 +177,7 @@ export function OrderDetailPanel({ order, open, onOpenChange }: Props) {
                         {item.description}
                         {!item.approved && (
                           <span className="text-tertiary text-label-xs ml-2">
-                            (Pendente)
+                            ({ITEM_STATUS_LABEL[itemStatus(item)]})
                           </span>
                         )}
                       </span>

@@ -2,7 +2,6 @@ import {
   AlertTriangle,
   Calendar,
   Car,
-  CheckCircle2,
   Clock,
   FileText,
   User,
@@ -14,11 +13,14 @@ import { ServiceTimeline } from "@/_components/ui/service-timeline";
 import { getOrderById } from "@/_data-access/orders";
 import { getShop } from "@/_data-access/shops";
 import type { serviceOrderStatus } from "@/_db/schema";
+import { itemStatus } from "@/_helpers/budget";
 import { formatCurrency, formatLongDate } from "@/_helpers/format";
 
 import { TrackQrCode } from "./_components/TrackQrCode";
 
 type OrderStatus = (typeof serviceOrderStatus.enumValues)[number];
+
+import { BudgetResponse } from "./_components/BudgetResponse";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -110,7 +112,8 @@ export default async function TrackPage({ params }: Props) {
 
   const timelineNodes = getTimelineNodes(order.status);
   const approvedItems = order.items.filter((i) => i.approved);
-  const pendingItems = order.items.filter((i) => !i.approved);
+  const pendingItems = order.items.filter((i) => itemStatus(i) === "pending");
+  const declinedItems = order.items.filter((i) => itemStatus(i) === "declined");
   const approvedTotal = approvedItems.reduce(
     (s, i) => s + i.quantity * Number(i.unitPrice),
     0,
@@ -212,27 +215,42 @@ export default async function TrackPage({ params }: Props) {
           <div className="mb-3 flex items-center gap-2">
             <AlertTriangle className="text-tertiary size-5" />
             <h2 className="text-label-sm text-tertiary font-mono font-bold tracking-wider uppercase">
-              Aprovação Pendente
+              Orçamento para aprovar
             </h2>
           </div>
-          <p className="text-body-sm text-on-surface-variant mb-4">
-            {pendingItems.length}{" "}
-            {pendingItems.length === 1 ? "item aguarda" : "itens aguardam"} sua
-            aprovação para prosseguir com o serviço.
-          </p>
-          {shop?.phone ? (
+          <BudgetResponse
+            key={pendingItems.map((i) => i.id).join()}
+            orderId={order.id}
+            items={pendingItems.map((i) => ({
+              id: i.id,
+              description: i.description,
+              quantity: i.quantity,
+              total: i.quantity * Number(i.unitPrice),
+            }))}
+            approvedTotal={approvedTotal}
+          />
+          {shop?.phone && (
             <a
               href={`tel:${shop.phone.replace(/\D/g, "")}`}
-              className="bg-tertiary text-surface hover:bg-tertiary/90 inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 font-mono text-sm font-bold transition-colors"
+              className="text-body-sm text-secondary mt-3 inline-flex min-h-11 items-center underline"
             >
-              <CheckCircle2 className="size-4" />
-              Ligar para a oficina e aprovar
+              Tirar dúvidas: {shop.phone}
             </a>
-          ) : (
-            <p className="text-body-sm text-on-surface">
-              Fale com a oficina para aprovar.
-            </p>
           )}
+        </div>
+      )}
+
+      {declinedItems.length > 0 && (
+        <div className="border-outline-variant/30 rounded-2xl border p-6">
+          <h2 className="text-title-sm text-on-surface">Itens recusados</h2>
+          <ul className="text-body-sm text-on-surface-variant mt-2 space-y-1">
+            {declinedItems.map((item) => (
+              <li key={item.id}>{item.description}</li>
+            ))}
+          </ul>
+          <p className="text-body-sm text-on-surface-variant mt-3">
+            Mudou de ideia? Fale com a oficina.
+          </p>
         </div>
       )}
 

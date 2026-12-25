@@ -13,6 +13,7 @@ import {
   transactions,
   vehicles,
 } from "@/_db/schema";
+import { itemStatus } from "@/_helpers/budget";
 import { ActionError, authActionClient } from "@/_lib/safe-action";
 
 export const createOrderAction = authActionClient
@@ -264,7 +265,11 @@ export const deleteOrderAction = authActionClient
         .where(eq(serviceOrderItems.serviceOrderId, parsedInput.id));
 
       const partItemsToRestore = items.filter(
-        (i) => i.itemType === "part" && i.serviceId != null,
+        // A peça recusada pelo cliente já voltou ao estoque
+        (i) =>
+          i.itemType === "part" &&
+          i.serviceId != null &&
+          itemStatus(i) !== "declined",
       );
       for (const item of partItemsToRestore) {
         await tx
@@ -313,15 +318,49 @@ export const approveOrderItemAction = authActionClient
       );
     if (!order) throw new ActionError("O.S. não encontrada.");
 
-    await db
-      .update(serviceOrderItems)
-      .set({ approved: parsedInput.approved })
-      .where(
-        and(
-          eq(serviceOrderItems.id, parsedInput.itemId),
-          eq(serviceOrderItems.serviceOrderId, order.id),
-        ),
-      );
+    await db.transaction(async (tx) => {
+      const [item] = await tx
+        .select()
+        .from(serviceOrderItems)
+        .where(
+          and(
+            eq(serviceOrderItems.id, parsedInput.itemId),
+            eq(serviceOrderItems.serviceOrderId, order.id),
+          ),
+        )
+        .for("update");
+      if (!item) throw new ActionError("Item não encontrado.");
+
+      // Reabrir um item recusado tira a peça do estoque de novo
+      if (
+        itemStatus(item) === "declined" &&
+        item.itemType === "part" &&
+        item.serviceId
+      ) {
+        const taken = await tx
+          .update(services)
+          .set({
+            stockQuantity: sql`${services.stockQuantity} - ${item.quantity}`,
+          })
+          .where(
+            and(
+              eq(services.id, item.serviceId),
+              gte(services.stockQuantity, item.quantity),
+            ),
+          )
+          .returning({ id: services.id });
+        if (taken.length === 0) {
+          throw new ActionError(
+            `Estoque insuficiente para "${item.description}".`,
+          );
+        }
+      }
+
+      await tx
+        .update(serviceOrderItems)
+        .set({ approved: parsedInput.approved, clientDecidedAt: null })
+        .where(eq(serviceOrderItems.id, item.id));
+    });
 
     const items = await db
       .select()

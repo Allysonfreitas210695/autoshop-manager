@@ -8,6 +8,7 @@ import { getShopScope, inShop } from "@/_data-access/shop-scope";
 import { db } from "@/_db";
 import {
   appointments,
+  serviceOrderItems,
   serviceOrders,
   serviceOrderStatus,
   services,
@@ -91,7 +92,7 @@ export type Notification = {
   id: string;
   title: string;
   description: string;
-  type: "critical_stock" | "completed_order";
+  type: "critical_stock" | "completed_order" | "budget_answer";
   time: string;
 };
 
@@ -129,6 +130,38 @@ export async function getNotifications(): Promise<Notification[]> {
   // O.S. concluídas nas últimas 24h — com JOIN em vehicles para evitar N+1
   const yesterday = new Date();
   yesterday.setHours(yesterday.getHours() - 24);
+
+  const answers = await db
+    .select({
+      id: serviceOrders.id,
+      orderNumber: serviceOrders.orderNumber,
+      approved: sql<number>`count(*) filter (where ${serviceOrderItems.approved})::int`,
+      total: sql<number>`count(*)::int`,
+    })
+    .from(serviceOrderItems)
+    .innerJoin(
+      serviceOrders,
+      eq(serviceOrders.id, serviceOrderItems.serviceOrderId),
+    )
+    .where(
+      and(
+        inShop(serviceOrders.shopId, shopId),
+        sql`${serviceOrderItems.clientDecidedAt} >= ${yesterday}`,
+      ),
+    )
+    .groupBy(serviceOrders.id)
+    .orderBy(desc(sql`max(${serviceOrderItems.clientDecidedAt})`))
+    .limit(5);
+
+  for (const answer of answers) {
+    notifications.push({
+      id: `budget-${answer.id}`,
+      title: `Orçamento da O.S. #${answer.orderNumber} respondido`,
+      description: `O cliente aprovou ${answer.approved} de ${answer.total} ${answer.total === 1 ? "item" : "itens"}`,
+      type: "budget_answer",
+      time: "Últimas 24h",
+    });
+  }
 
   const recentCompleted = await db
     .select({

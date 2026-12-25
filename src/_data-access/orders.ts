@@ -55,6 +55,7 @@ export type OrderDetail = {
     quantity: number;
     unitPrice: string;
     approved: boolean;
+    clientDecidedAt: Date | null;
   }[];
 };
 
@@ -250,6 +251,7 @@ export async function getOrderById(id: string): Promise<OrderDetail | null> {
       quantity: i.quantity,
       unitPrice: i.unitPrice,
       approved: i.approved,
+      clientDecidedAt: i.clientDecidedAt,
     })),
   };
 }

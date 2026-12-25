@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { Card } from "@/_components/ui/card";
 import { getShopOrderById } from "@/_data-access/orders";
+import { ITEM_STATUS_LABEL, itemStatus } from "@/_helpers/budget";
 import { formatCurrency, formatDate } from "@/_helpers/format";
 
 import {
@@ -25,7 +26,7 @@ export default async function BudgetPage({ params }: Props) {
   if (!order) notFound();
 
   const approvedItems = order.items.filter((i) => i.approved);
-  const pendingItems = order.items.filter((i) => !i.approved);
+  const pendingItems = order.items.filter((i) => itemStatus(i) === "pending");
   const approvedTotal = approvedItems.reduce(
     (s, i) => s + i.quantity * Number(i.unitPrice),
     0,
@@ -146,9 +147,13 @@ export default async function BudgetPage({ params }: Props) {
                   <p className="text-label-md text-on-surface font-mono font-bold">
                     {formatCurrency(item.quantity * Number(item.unitPrice))}
                   </p>
-                  {!item.approved && (
-                    <p className="text-tertiary text-label-xs font-mono uppercase">
-                      Pendente
+                  {(!item.approved || item.clientDecidedAt) && (
+                    <p
+                      className={`text-label-xs ${item.approved ? "text-status-completed" : "text-tertiary"}`}
+                    >
+                      {item.approved
+                        ? "Aprovado pelo cliente"
+                        : ITEM_STATUS_LABEL[itemStatus(item)]}
                     </p>
                   )}
                 </div>

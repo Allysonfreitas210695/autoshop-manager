@@ -79,6 +79,8 @@ export const serviceOrderItems = pgTable("service_order_items", {
     .default("0")
     .notNull(),
   approved: boolean("approved").default(true).notNull(),
+  // Resposta do cliente pelo link; sem aprovação e com data = recusado
+  clientDecidedAt: timestamp("client_decided_at"),
 });
 
 export const serviceOrdersRelations = relations(

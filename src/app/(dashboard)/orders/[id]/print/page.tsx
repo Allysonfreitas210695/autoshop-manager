@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { getShopOrderById } from "@/_data-access/orders";
 import { getShop } from "@/_data-access/shops";
+import { itemStatus } from "@/_helpers/budget";
 import { formatCurrency, formatDate } from "@/_helpers/format";
 import { buildPixCode } from "@/_helpers/pix";
 
@@ -32,7 +33,9 @@ export default async function PrintPage({ params }: Props) {
 
   // Item sem aprovação do cliente não entra na cobrança
   const approved = order.items.filter((i) => i.approved);
-  const pendingCount = order.items.length - approved.length;
+  const pendingCount = order.items.filter(
+    (i) => itemStatus(i) === "pending",
+  ).length;
   const parts = approved.filter((i) => i.itemType === "part");
   const labor = approved.filter((i) => i.itemType === "labor");
   const subtotalParts = parts.reduce(
