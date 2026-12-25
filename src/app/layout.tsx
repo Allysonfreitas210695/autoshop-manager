@@ -1,6 +1,6 @@
 import "./globals.css";
 
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 
 import { Providers } from "@/_components/shared/providers";
@@ -28,6 +28,7 @@ export const metadata: Metadata = {
   description:
     "Sistema de gestão para oficinas mecânicas. Controle ordens de serviço, estoque, agendamentos e financeiro em um único lugar.",
   applicationName: "Precision Auto",
+  appleWebApp: { capable: true, title: "Precision" },
   authors: [{ name: "Precision Auto" }],
   robots: {
     index: false,
@@ -50,6 +51,8 @@ export const metadata: Metadata = {
       "Sistema de gestão para oficinas mecânicas. Controle ordens de serviço, estoque, agendamentos e financeiro em um único lugar.",
   },
 };
+
+export const viewport: Viewport = { themeColor: "#051424" };
 
 export default function RootLayout({
   children,
