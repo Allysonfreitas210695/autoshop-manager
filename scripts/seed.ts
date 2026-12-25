@@ -247,6 +247,7 @@ async function main() {
     const [row] = await db
       .insert(vehicles)
       .values({
+        shopId: shop.id,
         plate: v.plate,
         make: v.make,
         model: v.model,
@@ -367,6 +368,7 @@ async function main() {
     const [row] = await db
       .insert(services)
       .values({
+        shopId: shop.id,
         name: p.name,
         type: "part",
         sku: p.sku,
@@ -389,7 +391,12 @@ async function main() {
   for (const s of serviceSeed) {
     await db
       .insert(services)
-      .values({ name: s.name, type: "service", price: s.price });
+      .values({
+        shopId: shop.id,
+        name: s.name,
+        type: "service",
+        price: s.price,
+      });
   }
 
   // ── Ordens de Serviço + Itens + Transações ──────────────────────────────
@@ -490,25 +497,31 @@ async function main() {
         );
 
       if (isClosed) {
-        await db.insert(transactions).values({
-          date: new Date(opened.getTime() + 2 * 86400000),
-          description: `Receita O.S. — ${pick(serviceTypes, orderSeq)}`,
-          category: "Serviço",
-          type: "income",
-          amount: total.toFixed(2),
-          status: "paid",
-          serviceOrderId: order.id,
-        });
+        await db
+          .insert(transactions)
+          .values({
+            shopId: shop.id,
+            date: new Date(opened.getTime() + 2 * 86400000),
+            description: `Receita O.S. — ${pick(serviceTypes, orderSeq)}`,
+            category: "Serviço",
+            type: "income",
+            amount: total.toFixed(2),
+            status: "paid",
+            serviceOrderId: order.id,
+          });
       } else if (status === "in_progress" || status === "delayed") {
-        await db.insert(transactions).values({
-          date: opened,
-          description: `A receber O.S. — ${pick(serviceTypes, orderSeq)}`,
-          category: "Serviço",
-          type: "income",
-          amount: total.toFixed(2),
-          status: "pending",
-          serviceOrderId: order.id,
-        });
+        await db
+          .insert(transactions)
+          .values({
+            shopId: shop.id,
+            date: opened,
+            description: `A receber O.S. — ${pick(serviceTypes, orderSeq)}`,
+            category: "Serviço",
+            type: "income",
+            amount: total.toFixed(2),
+            status: "pending",
+            serviceOrderId: order.id,
+          });
       }
       orderSeq++;
     }
@@ -535,14 +548,17 @@ async function main() {
   for (let month = 0; month < 6; month++) {
     for (const e of expenseCats) {
       const variance = 1 + ((month % 3) - 1) * 0.06;
-      await db.insert(transactions).values({
-        date: daysAgo(month * 30 + 5),
-        description: `${e.desc} (${month === 0 ? "mês atual" : `${month}m atrás`})`,
-        category: e.category,
-        type: "expense",
-        amount: (e.base * variance).toFixed(2),
-        status: month === 0 ? "pending" : "paid",
-      });
+      await db
+        .insert(transactions)
+        .values({
+          shopId: shop.id,
+          date: daysAgo(month * 30 + 5),
+          description: `${e.desc} (${month === 0 ? "mês atual" : `${month}m atrás`})`,
+          category: e.category,
+          type: "expense",
+          amount: (e.base * variance).toFixed(2),
+          status: month === 0 ? "pending" : "paid",
+        });
     }
   }
 
@@ -571,24 +587,27 @@ async function main() {
     const day = daysFromNow(apptOffsets[i]);
     day.setHours(8 + (i % 8), (i % 2) * 30, 0, 0);
     const vehicleIdx = i % vehicleIds.length;
-    await db.insert(appointments).values({
-      customerId: customerIds[vehicleSeed[vehicleIdx].owner],
-      vehicleId: vehicleIds[vehicleIdx],
-      mechanicId: pick(mechanicIds, i),
-      scheduledAt: day,
-      status: apptOffsets[i] < 0 ? "completed" : pick([...apptStatuses], i),
-      serviceType: apptServiceTypes[i],
-      duration: apptDurations[i],
-      notes: pick(
-        [
-          "Troca de óleo",
-          "Revisão dos freios",
-          "Diagnóstico geral",
-          "Alinhamento",
-        ],
-        i,
-      ),
-    });
+    await db
+      .insert(appointments)
+      .values({
+        shopId: shop.id,
+        customerId: customerIds[vehicleSeed[vehicleIdx].owner],
+        vehicleId: vehicleIds[vehicleIdx],
+        mechanicId: pick(mechanicIds, i),
+        scheduledAt: day,
+        status: apptOffsets[i] < 0 ? "completed" : pick([...apptStatuses], i),
+        serviceType: apptServiceTypes[i],
+        duration: apptDurations[i],
+        notes: pick(
+          [
+            "Troca de óleo",
+            "Revisão dos freios",
+            "Diagnóstico geral",
+            "Alinhamento",
+          ],
+          i,
+        ),
+      });
   }
 
   // ── Ordens de Compra ────────────────────────────────────────────────────
@@ -629,6 +648,7 @@ async function main() {
     const [row] = await db
       .insert(purchaseOrders)
       .values({
+        shopId: shop.id,
         supplier: po.supplier,
         status: po.status,
         totalAmount: total.toFixed(2),

@@ -1,9 +1,10 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { belongToShop, inShop } from "@/_data-access/shop-scope";
 import { db } from "@/_db";
 import { appointments } from "@/_db/schema";
 import { ActionError, authActionClient } from "@/_lib/safe-action";
@@ -20,10 +21,15 @@ export const createAppointmentAction = authActionClient
       notes: z.string().optional(),
     }),
   )
-  .action(async ({ parsedInput }) => {
+  .action(async ({ parsedInput, ctx }) => {
+    if (!(await belongToShop(ctx.shopId, parsedInput))) {
+      throw new ActionError("Cliente, veículo ou mecânico de outra oficina.");
+    }
+
     const [apt] = await db
       .insert(appointments)
       .values({
+        shopId: ctx.shopId,
         customerId: parsedInput.customerId ?? null,
         vehicleId: parsedInput.vehicleId ?? null,
         mechanicId: parsedInput.mechanicId ?? null,
@@ -57,8 +63,15 @@ export const updateAppointmentAction = authActionClient
   .action(async ({ parsedInput, ctx }) => {
     const { id, ...rest } = parsedInput;
 
+    if (!(await belongToShop(ctx.shopId, parsedInput))) {
+      throw new ActionError("Cliente, veículo ou mecânico de outra oficina.");
+    }
+
     const existing = await db.query.appointments.findFirst({
-      where: eq(appointments.id, id),
+      where: and(
+        eq(appointments.id, id),
+        inShop(appointments.shopId, ctx.shopId),
+      ),
     });
     if (!existing) throw new ActionError("Agendamento não encontrado.");
     if (ctx.user.role === "customer" && existing.customerId !== ctx.user.id) {
@@ -98,7 +111,10 @@ export const updateAppointmentStatusAction = authActionClient
   )
   .action(async ({ parsedInput, ctx }) => {
     const existing = await db.query.appointments.findFirst({
-      where: eq(appointments.id, parsedInput.id),
+      where: and(
+        eq(appointments.id, parsedInput.id),
+        inShop(appointments.shopId, ctx.shopId),
+      ),
     });
     if (!existing) throw new ActionError("Agendamento não encontrado.");
     if (ctx.user.role === "customer" && existing.customerId !== ctx.user.id) {

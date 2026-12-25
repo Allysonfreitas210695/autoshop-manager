@@ -7,7 +7,6 @@ import { Button } from "@/_components/ui/button";
 import { DataTable, type DataTableColumn } from "@/_components/ui/data-table";
 import { Pagination } from "@/_components/ui/pagination";
 import type { ListOrdersResult, OrderRow } from "@/_data-access/orders";
-import type { ShopOption } from "@/_data-access/shops";
 import { formatCurrency, formatDateTime } from "@/_helpers/format";
 import { useUpdateOrderStatus } from "@/_hooks/use-update-order-status";
 
@@ -130,12 +129,11 @@ const columns: DataTableColumn<OrderRow>[] = [
 
 type Props = {
   result: ListOrdersResult;
-  shops: ShopOption[];
   status?: OrderStatus;
   query: string;
 };
 
-export function OrdersClient({ result, shops, status, query }: Props) {
+export function OrdersClient({ result, status, query }: Props) {
   const { rows: orders, page, pageCount, total, statusCounts } = result;
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -172,7 +170,7 @@ export function OrdersClient({ result, shops, status, query }: Props) {
               {query && ` para “${query}”`}
             </p>
           </div>
-          <NewOrderDrawer shops={shops} />
+          <NewOrderDrawer />
         </div>
 
         {query && (

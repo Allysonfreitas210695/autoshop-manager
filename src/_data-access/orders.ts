@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, count, desc, eq, ilike, or, sql } from "drizzle-orm";
 
+import { getShopScope, inShop } from "@/_data-access/shop-scope";
 import { db } from "@/_db";
 import {
   serviceOrderItems,
@@ -72,12 +73,13 @@ export async function listOrders(
   pageSize = 20,
   query = "",
 ): Promise<ListOrdersResult> {
+  const shopId = await getShopScope();
   const customerAlias = user;
   const q = query.trim();
   const pattern = `%${q}%`;
   const plate = q.replace(/[^a-zA-Z0-9]/g, "");
   const number = /^#?\d{1,9}$/.test(q) ? Number(q.replace("#", "")) : null;
-  const search = q
+  const matches = q
     ? or(
         ilike(customerAlias.name, pattern),
         ilike(vehicles.model, pattern),
@@ -87,6 +89,7 @@ export async function listOrders(
         number !== null ? eq(serviceOrders.orderNumber, number) : undefined,
       )
     : undefined;
+  const search = and(inShop(serviceOrders.shopId, shopId), matches);
   const where = and(
     search,
     status ? eq(serviceOrders.status, status) : undefined,
@@ -166,6 +169,15 @@ export async function listOrders(
   };
 }
 
+/** Para o painel: só ordens da oficina atual. */
+export async function getShopOrderById(
+  id: string,
+): Promise<OrderDetail | null> {
+  const [order, shopId] = await Promise.all([getOrderById(id), getShopScope()]);
+  return order && order.shopId === shopId ? order : null;
+}
+
+/** Sem filtro de oficina: só para o rastreamento público, aberto pelo link. */
 export async function getOrderById(id: string): Promise<OrderDetail | null> {
   if (!isUuid(id)) return null;
 
@@ -248,6 +260,7 @@ export async function getDashboardOrders(): Promise<OrderRow[]> {
 }
 
 export async function getOrdersByCustomer(customerId: string) {
+  const shopId = await getShopScope();
   return db
     .select({
       id: serviceOrders.id,
@@ -258,6 +271,11 @@ export async function getOrdersByCustomer(customerId: string) {
       description: serviceOrders.description,
     })
     .from(serviceOrders)
-    .where(and(eq(serviceOrders.customerId, customerId)))
+    .where(
+      and(
+        inShop(serviceOrders.shopId, shopId),
+        eq(serviceOrders.customerId, customerId),
+      ),
+    )
     .orderBy(desc(serviceOrders.openedAt));
 }

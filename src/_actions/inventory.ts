@@ -1,9 +1,10 @@
 "use server";
 
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { inShop } from "@/_data-access/shop-scope";
 import { db } from "@/_db";
 import { purchaseOrderItems, purchaseOrders, services } from "@/_db/schema";
 import { ActionError, authActionClient } from "@/_lib/safe-action";
@@ -40,10 +41,11 @@ export const createPartAction = authActionClient
       minStock: z.number().int().min(0).default(0),
     }),
   )
-  .action(async ({ parsedInput }) => {
+  .action(async ({ parsedInput, ctx }) => {
     const [part] = await db
       .insert(services)
       .values({
+        shopId: ctx.shopId,
         name: parsedInput.name,
         description: parsedInput.description ?? null,
         sku: parsedInput.sku ?? null,
@@ -68,11 +70,16 @@ export const updateStockAction = authActionClient
       stockQuantity: z.number().int().min(0),
     }),
   )
-  .action(async ({ parsedInput }) => {
+  .action(async ({ parsedInput, ctx }) => {
     await db
       .update(services)
       .set({ stockQuantity: parsedInput.stockQuantity, updatedAt: new Date() })
-      .where(eq(services.id, parsedInput.id));
+      .where(
+        and(
+          eq(services.id, parsedInput.id),
+          inShop(services.shopId, ctx.shopId),
+        ),
+      );
 
     revalidatePath("/inventory");
   });
@@ -93,7 +100,7 @@ export const createPurchaseOrderAction = authActionClient
       ),
     }),
   )
-  .action(async ({ parsedInput }) => {
+  .action(async ({ parsedInput, ctx }) => {
     const totalAmount = parsedInput.items.reduce(
       (s, i) => s + i.quantity * i.unitPrice,
       0,
@@ -102,6 +109,7 @@ export const createPurchaseOrderAction = authActionClient
     const [po] = await db
       .insert(purchaseOrders)
       .values({
+        shopId: ctx.shopId,
         supplier: parsedInput.supplier,
         expectedDelivery: parsedInput.expectedDelivery
           ? new Date(parsedInput.expectedDelivery)
@@ -141,12 +149,17 @@ export const updatePurchaseOrderStatusAction = authActionClient
       status: purchaseOrderStatusEnum,
     }),
   )
-  .action(async ({ parsedInput }) => {
+  .action(async ({ parsedInput, ctx }) => {
     await db.transaction(async (tx) => {
       const [po] = await tx
         .select({ status: purchaseOrders.status })
         .from(purchaseOrders)
-        .where(eq(purchaseOrders.id, parsedInput.id));
+        .where(
+          and(
+            eq(purchaseOrders.id, parsedInput.id),
+            inShop(purchaseOrders.shopId, ctx.shopId),
+          ),
+        );
 
       if (!po) throw new ActionError("Ordem de compra não encontrada.");
       if (po.status === "received" && parsedInput.status !== "received") {
@@ -179,7 +192,12 @@ export const updatePurchaseOrderStatusAction = authActionClient
               stockQuantity: sql`${services.stockQuantity} + ${item.quantity}`,
               updatedAt: new Date(),
             })
-            .where(eq(services.id, item.serviceId));
+            .where(
+              and(
+                eq(services.id, item.serviceId),
+                inShop(services.shopId, ctx.shopId),
+              ),
+            );
         }
       }
     });

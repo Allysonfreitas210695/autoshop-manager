@@ -2,7 +2,7 @@ import { FileText } from "lucide-react";
 import { notFound } from "next/navigation";
 
 import { Card } from "@/_components/ui/card";
-import { getOrderById } from "@/_data-access/orders";
+import { getShopOrderById } from "@/_data-access/orders";
 import { formatCurrency, formatDate } from "@/_helpers/format";
 
 import {
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function BudgetPage({ params }: Props) {
   const { id } = await params;
-  const order = await getOrderById(id);
+  const order = await getShopOrderById(id);
   if (!order) notFound();
 
   const approvedItems = order.items.filter((i) => i.approved);

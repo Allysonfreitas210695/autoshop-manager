@@ -1,4 +1,13 @@
-import { boolean, pgEnum, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+import { shops } from "./shops";
 
 export const userRole = pgEnum("user_role", ["admin", "mechanic", "customer"]);
 
@@ -14,6 +23,10 @@ export const user = pgTable("user", {
   phone: text("phone"),
   cpf: text("cpf"),
   address: text("address"),
+  // Oficina do cliente ou do mecânico; o admin acessa todas
+  shopId: uuid("shop_id").references(() => shops.id, {
+    onDelete: "restrict",
+  }),
   createdAt: timestamp("created_at")
     .$defaultFn(() => new Date())
     .notNull(),

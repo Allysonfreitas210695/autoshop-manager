@@ -4,12 +4,12 @@ import { and, eq, gte, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { belongToShop, inShop } from "@/_data-access/shop-scope";
 import { db } from "@/_db";
 import {
   serviceOrderItems,
   serviceOrders,
   services,
-  shops,
   transactions,
   vehicles,
 } from "@/_db/schema";
@@ -25,7 +25,6 @@ export const createOrderAction = authActionClient
       mileage: z.coerce.number().min(0).optional(),
       customerId: z.string().optional(),
       mechanicId: z.string().optional(),
-      shopId: z.uuid().optional(),
       description: z.string().optional(),
       clientReport: z.string().optional(),
       diagnosis: z.string().optional(),
@@ -50,7 +49,7 @@ export const createOrderAction = authActionClient
         .default([]),
     }),
   )
-  .action(async ({ parsedInput }) => {
+  .action(async ({ parsedInput, ctx }) => {
     const totalAmount = parsedInput.items.reduce(
       (s, i) => s + i.quantity * i.unitPrice,
       0,
@@ -62,6 +61,10 @@ export const createOrderAction = authActionClient
       );
     }
 
+    if (!(await belongToShop(ctx.shopId, parsedInput))) {
+      throw new ActionError("Cliente, veículo ou mecânico de outra oficina.");
+    }
+
     const result = await db.transaction(async (tx) => {
       // "BEA-5D33" e "BEA5D33" são a mesma placa: reaproveita o veículo já salvo
       const typedPlate = parsedInput.plate.toUpperCase();
@@ -69,7 +72,10 @@ export const createOrderAction = authActionClient
         .select({ plate: vehicles.plate, make: vehicles.make })
         .from(vehicles)
         .where(
-          sql`replace(${vehicles.plate}, '-', '') = ${typedPlate.replace(/-/g, "")}`,
+          and(
+            inShop(vehicles.shopId, ctx.shopId),
+            sql`replace(${vehicles.plate}, '-', '') = ${typedPlate.replace(/-/g, "")}`,
+          ),
         )
         .limit(1);
 
@@ -84,6 +90,7 @@ export const createOrderAction = authActionClient
       const [vehicle] = await tx
         .insert(vehicles)
         .values({
+          shopId: ctx.shopId,
           plate: known?.plate ?? typedPlate,
           make: parsedInput.vehicleMake?.trim() || "Não informado",
           model,
@@ -91,7 +98,7 @@ export const createOrderAction = authActionClient
           ownerId: parsedInput.customerId ?? null,
         })
         .onConflictDoUpdate({
-          target: vehicles.plate,
+          target: [vehicles.shopId, vehicles.plate],
           set: {
             model,
             // Zero ou vazio não apaga o KM já registrado
@@ -106,23 +113,10 @@ export const createOrderAction = authActionClient
         })
         .returning({ id: vehicles.id });
 
-      const [shop] = await tx
-        .select({ id: shops.id })
-        .from(shops)
-        .where(
-          parsedInput.shopId
-            ? eq(shops.id, parsedInput.shopId)
-            : eq(shops.isDefault, true),
-        )
-        .limit(1);
-      if (parsedInput.shopId && !shop) {
-        throw new ActionError("Oficina não encontrada.");
-      }
-
       const [order] = await tx
         .insert(serviceOrders)
         .values({
-          shopId: shop?.id ?? null,
+          shopId: ctx.shopId,
           vehicleId: vehicle.id,
           customerId: parsedInput.customerId ?? null,
           mechanicId: parsedInput.mechanicId ?? null,
@@ -169,6 +163,7 @@ export const createOrderAction = authActionClient
           .where(
             and(
               eq(services.id, item.serviceId!),
+              inShop(services.shopId, ctx.shopId),
               gte(services.stockQuantity, item.quantity),
             ),
           )
@@ -196,7 +191,7 @@ export const updateOrderStatusAction = authActionClient
       status: z.enum(["pending", "in_progress", "completed", "delayed"]),
     }),
   )
-  .action(async ({ parsedInput }) => {
+  .action(async ({ parsedInput, ctx }) => {
     const [order] = await db
       .update(serviceOrders)
       .set({
@@ -204,7 +199,12 @@ export const updateOrderStatusAction = authActionClient
         closedAt: parsedInput.status === "completed" ? new Date() : null,
         updatedAt: new Date(),
       })
-      .where(eq(serviceOrders.id, parsedInput.id))
+      .where(
+        and(
+          eq(serviceOrders.id, parsedInput.id),
+          inShop(serviceOrders.shopId, ctx.shopId),
+        ),
+      )
       .returning({
         id: serviceOrders.id,
         orderNumber: serviceOrders.orderNumber,
@@ -224,6 +224,7 @@ export const updateOrderStatusAction = authActionClient
 
       if (!existing) {
         await db.insert(transactions).values({
+          shopId: ctx.shopId,
           date: new Date(),
           description: `O.S. #${order.orderNumber}`,
           category: "Serviço",
@@ -243,8 +244,19 @@ export const updateOrderStatusAction = authActionClient
 
 export const deleteOrderAction = authActionClient
   .schema(z.object({ id: z.uuid() }))
-  .action(async ({ parsedInput }) => {
+  .action(async ({ parsedInput, ctx }) => {
     await db.transaction(async (tx) => {
+      const [order] = await tx
+        .select({ id: serviceOrders.id })
+        .from(serviceOrders)
+        .where(
+          and(
+            eq(serviceOrders.id, parsedInput.id),
+            inShop(serviceOrders.shopId, ctx.shopId),
+          ),
+        );
+      if (!order) throw new ActionError("O.S. não encontrada.");
+
       // D-05: SELECT before DELETE — cascade removes items after serviceOrders delete
       const items = await tx
         .select()
@@ -277,8 +289,8 @@ export const deleteOrderAction = authActionClient
 export const getOrderDetailAction = authActionClient
   .schema(z.object({ id: z.uuid() }))
   .action(async ({ parsedInput }) => {
-    const { getOrderById } = await import("@/_data-access/orders");
-    return getOrderById(parsedInput.id);
+    const { getShopOrderById } = await import("@/_data-access/orders");
+    return getShopOrderById(parsedInput.id);
   });
 
 export const approveOrderItemAction = authActionClient
@@ -289,11 +301,27 @@ export const approveOrderItemAction = authActionClient
       orderId: z.uuid(),
     }),
   )
-  .action(async ({ parsedInput }) => {
+  .action(async ({ parsedInput, ctx }) => {
+    const [order] = await db
+      .select({ id: serviceOrders.id })
+      .from(serviceOrders)
+      .where(
+        and(
+          eq(serviceOrders.id, parsedInput.orderId),
+          inShop(serviceOrders.shopId, ctx.shopId),
+        ),
+      );
+    if (!order) throw new ActionError("O.S. não encontrada.");
+
     await db
       .update(serviceOrderItems)
       .set({ approved: parsedInput.approved })
-      .where(eq(serviceOrderItems.id, parsedInput.itemId));
+      .where(
+        and(
+          eq(serviceOrderItems.id, parsedInput.itemId),
+          eq(serviceOrderItems.serviceOrderId, order.id),
+        ),
+      );
 
     const items = await db
       .select()
@@ -330,7 +358,7 @@ export const addOrderItemAction = authActionClient
       unitPrice: z.coerce.number().min(0),
     }),
   )
-  .action(async ({ parsedInput }) => {
+  .action(async ({ parsedInput, ctx }) => {
     await db.transaction(async (tx) => {
       const [order] = await tx
         .select({
@@ -339,7 +367,12 @@ export const addOrderItemAction = authActionClient
           totalAmount: serviceOrders.totalAmount,
         })
         .from(serviceOrders)
-        .where(eq(serviceOrders.id, parsedInput.orderId));
+        .where(
+          and(
+            eq(serviceOrders.id, parsedInput.orderId),
+            inShop(serviceOrders.shopId, ctx.shopId),
+          ),
+        );
 
       if (!order) throw new ActionError("O.S. não encontrada.");
 
@@ -348,7 +381,12 @@ export const addOrderItemAction = authActionClient
         const [part] = await tx
           .select({ stock: services.stockQuantity })
           .from(services)
-          .where(eq(services.id, parsedInput.serviceId));
+          .where(
+            and(
+              eq(services.id, parsedInput.serviceId),
+              inShop(services.shopId, ctx.shopId),
+            ),
+          );
 
         if (!part) throw new ActionError("Peça não encontrada.");
         if (part.stock < parsedInput.quantity) {

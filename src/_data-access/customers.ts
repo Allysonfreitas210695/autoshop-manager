@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, count, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 
+import { getShopScope, inShop } from "@/_data-access/shop-scope";
 import { db } from "@/_db";
 import { serviceOrders, user, vehicles } from "@/_db/schema";
 
@@ -46,11 +47,13 @@ export async function listCustomers(
   pageSize = 20,
   query = "",
 ): Promise<ListCustomersResult> {
+  const shopId = await getShopScope();
   const offset = (page - 1) * pageSize;
   const q = query.trim();
   const pattern = `%${q}%`;
   const digits = q.replace(/[^a-zA-Z0-9]/g, "");
   const where = and(
+    inShop(user.shopId, shopId),
     eq(user.role, "customer"),
     q
       ? or(
@@ -151,6 +154,7 @@ export async function listCustomers(
 export async function getCustomerById(
   id: string,
 ): Promise<CustomerDetail | null> {
+  const shopId = await getShopScope();
   const [row] = await db
     .select({
       id: user.id,
@@ -165,7 +169,13 @@ export async function getCustomerById(
     })
     .from(user)
     .leftJoin(serviceOrders, eq(serviceOrders.customerId, user.id))
-    .where(and(eq(user.id, id), eq(user.role, "customer")))
+    .where(
+      and(
+        eq(user.id, id),
+        eq(user.role, "customer"),
+        inShop(user.shopId, shopId),
+      ),
+    )
     .groupBy(user.id)
     .limit(1);
 
@@ -197,6 +207,7 @@ export async function getCustomerById(
 }
 
 export async function searchCustomers(query: string) {
+  const shopId = await getShopScope();
   const pattern = `%${query}%`;
   return db
     .select({
@@ -209,6 +220,7 @@ export async function searchCustomers(query: string) {
     .leftJoin(vehicles, eq(vehicles.ownerId, user.id))
     .where(
       and(
+        inShop(user.shopId, shopId),
         eq(user.role, "customer"),
         or(
           ilike(user.name, pattern),

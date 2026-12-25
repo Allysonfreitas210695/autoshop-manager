@@ -1,7 +1,8 @@
 import "server-only";
 
-import { count, desc, sql } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 
+import { getShopScope, inShop } from "@/_data-access/shop-scope";
 import { db } from "@/_db";
 import { serviceOrders, transactions, user } from "@/_db/schema";
 
@@ -56,6 +57,7 @@ export type AnalyticsKpis = {
 export async function getMonthlyRevenue(
   months = 12,
 ): Promise<MonthlyRevenue[]> {
+  const shopId = await getShopScope();
   const txRows = await db
     .select({
       yr: sql<number>`extract(year from ${transactions.date})`,
@@ -65,7 +67,10 @@ export async function getMonthlyRevenue(
     })
     .from(transactions)
     .where(
-      sql`${transactions.date} >= date_trunc('month', current_date) - interval '${sql.raw(String(months - 1))} months' and ${transactions.status} = 'paid'`,
+      and(
+        inShop(transactions.shopId, shopId),
+        sql`${transactions.date} >= date_trunc('month', current_date) - interval '${sql.raw(String(months - 1))} months' and ${transactions.status} = 'paid'`,
+      ),
     )
     .groupBy(
       sql`extract(year from ${transactions.date})`,
@@ -85,7 +90,10 @@ export async function getMonthlyRevenue(
     })
     .from(serviceOrders)
     .where(
-      sql`${serviceOrders.openedAt} >= date_trunc('month', current_date) - interval '${sql.raw(String(months - 1))} months'`,
+      and(
+        inShop(serviceOrders.shopId, shopId),
+        sql`${serviceOrders.openedAt} >= date_trunc('month', current_date) - interval '${sql.raw(String(months - 1))} months'`,
+      ),
     )
     .groupBy(
       sql`extract(year from ${serviceOrders.openedAt})`,
@@ -127,6 +135,7 @@ export async function getMonthlyRevenue(
 }
 
 export async function getMechanicPerformance(): Promise<MechanicPerformance[]> {
+  const shopId = await getShopScope();
   const rows = await db
     .select({
       mechanicId: serviceOrders.mechanicId,
@@ -137,6 +146,7 @@ export async function getMechanicPerformance(): Promise<MechanicPerformance[]> {
     })
     .from(serviceOrders)
     .leftJoin(user, sql`${user.id} = ${serviceOrders.mechanicId}`)
+    .where(inShop(serviceOrders.shopId, shopId))
     .groupBy(serviceOrders.mechanicId, user.name)
     .orderBy(desc(sql`sum(${serviceOrders.totalAmount}::numeric)`))
     .limit(5);
@@ -154,6 +164,7 @@ export async function getMechanicPerformance(): Promise<MechanicPerformance[]> {
 }
 
 export async function getServiceCategories(): Promise<ServiceCategory[]> {
+  const shopId = await getShopScope();
   const rows = await db
     .select({
       serviceType: serviceOrders.serviceType,
@@ -161,6 +172,7 @@ export async function getServiceCategories(): Promise<ServiceCategory[]> {
       totalAmount: sql<number>`coalesce(sum(${serviceOrders.totalAmount}::numeric), 0)`,
     })
     .from(serviceOrders)
+    .where(inShop(serviceOrders.shopId, shopId))
     .groupBy(serviceOrders.serviceType)
     .orderBy(desc(sql`sum(${serviceOrders.totalAmount}::numeric)`));
 
@@ -180,13 +192,19 @@ export async function getServiceCategories(): Promise<ServiceCategory[]> {
 }
 
 export async function getAnalyticsKpis(): Promise<AnalyticsKpis> {
+  const shopId = await getShopScope();
   const [txMetrics] = await db
     .select({
       revenue: sql<number>`coalesce(sum(case when ${transactions.type} = 'income' and ${transactions.status} = 'paid' then ${transactions.amount}::numeric else 0 end), 0)`,
       expenses: sql<number>`coalesce(sum(case when ${transactions.type} = 'expense' and ${transactions.status} = 'paid' then ${transactions.amount}::numeric else 0 end), 0)`,
     })
     .from(transactions)
-    .where(sql`${transactions.date} >= current_date - interval '12 months'`);
+    .where(
+      and(
+        inShop(transactions.shopId, shopId),
+        sql`${transactions.date} >= current_date - interval '12 months'`,
+      ),
+    );
 
   const [orderMetrics] = await db
     .select({
@@ -195,14 +213,23 @@ export async function getAnalyticsKpis(): Promise<AnalyticsKpis> {
     })
     .from(serviceOrders)
     .where(
-      sql`${serviceOrders.openedAt} >= current_date - interval '12 months'`,
+      and(
+        inShop(serviceOrders.shopId, shopId),
+        sql`${serviceOrders.openedAt} >= current_date - interval '12 months'`,
+      ),
     );
 
   // Clientes criados nos últimos 12 meses (query real)
   const [newCustomersResult] = await db
     .select({ cnt: count() })
     .from(user)
-    .where(sql`${user.createdAt} >= current_date - interval '12 months'`);
+    .where(
+      and(
+        eq(user.role, "customer"),
+        inShop(user.shopId, shopId),
+        sql`${user.createdAt} >= current_date - interval '12 months'`,
+      ),
+    );
 
   // Taxa de Retorno: % de clientes com mais de 1 O.S. nos últimos 12 meses
   const returnRateQuery = await db.execute(sql`
@@ -210,6 +237,7 @@ export async function getAnalyticsKpis(): Promise<AnalyticsKpis> {
       SELECT customer_id, count(id) as ord_count
       FROM service_orders
       WHERE opened_at >= current_date - interval '12 months' AND customer_id IS NOT NULL
+        AND ${inShop(serviceOrders.shopId, shopId)}
       GROUP BY customer_id
     )
     SELECT 
@@ -235,7 +263,9 @@ export async function getAnalyticsKpis(): Promise<AnalyticsKpis> {
       count(case when score >= 9 then 1 end) as promoters,
       count(case when score <= 6 then 1 end) as detractors
     FROM feedbacks
-    WHERE created_at >= current_date - interval '12 months'
+    JOIN service_orders ON service_orders.id = feedbacks.order_id
+    WHERE ${inShop(serviceOrders.shopId, shopId)}
+      AND feedbacks.created_at >= current_date - interval '12 months'
   `);
 
   const npsStats = npsQuery.rows[0] as

@@ -4,6 +4,7 @@ import {
   DEFAULT_SERVER_ERROR_MESSAGE,
 } from "next-safe-action";
 
+import { getShopScope } from "@/_data-access/shop-scope";
 import { auth } from "@/_lib/auth";
 import { isStaff } from "@/_lib/roles";
 
@@ -36,6 +37,7 @@ export const authActionClient = actionClient.use(async ({ next }) => {
 
   return next({
     ctx: {
+      shopId: await getShopScope(),
       user: session.user,
       session: session.session,
     },

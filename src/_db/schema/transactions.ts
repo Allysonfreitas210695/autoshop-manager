@@ -9,6 +9,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { serviceOrders } from "./service-orders";
+import { shops } from "./shops";
 
 export const transactionType = pgEnum("transaction_type", [
   "income",
@@ -23,6 +24,9 @@ export const transactionStatus = pgEnum("transaction_status", [
 
 export const transactions = pgTable("transactions", {
   id: uuid("id").primaryKey().defaultRandom(),
+  shopId: uuid("shop_id").references(() => shops.id, {
+    onDelete: "restrict",
+  }),
   date: timestamp("date").notNull(),
   description: text("description").notNull(),
   category: text("category").notNull(),

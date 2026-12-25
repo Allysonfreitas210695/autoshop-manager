@@ -7,8 +7,9 @@ import { toast } from "sonner";
 
 import { setDefaultShopAction } from "@/_actions/shops";
 import { Button } from "@/_components/ui/button";
-import type { Shop } from "@/_data-access/shops";
+import type { Shop, ShopMechanic } from "@/_data-access/shops";
 
+import { MechanicShopSelect } from "./MechanicShopSelect";
 import { ShopDrawer } from "./ShopDrawer";
 
 const FIELDS: { key: "cnpj" | "pixKey" | "phone" | "hours"; label: string }[] =
@@ -19,7 +20,9 @@ const FIELDS: { key: "cnpj" | "pixKey" | "phone" | "hours"; label: string }[] =
     { key: "hours", label: "Horário" },
   ];
 
-export function ShopsClient({ shops }: { shops: Shop[] }) {
+type Props = { shops: Shop[]; mechanics: ShopMechanic[] };
+
+export function ShopsClient({ shops, mechanics }: Props) {
   const [editing, setEditing] = useState<Shop | "new" | null>(null);
   const { execute, isExecuting } = useAction(setDefaultShopAction, {
     onSuccess: () => {
@@ -36,7 +39,7 @@ export function ShopsClient({ shops }: { shops: Shop[] }) {
         <div>
           <h1 className="text-headline-lg text-on-surface">Oficinas</h1>
           <p className="text-body-md text-on-surface-variant">
-            Dados que saem na O.S. impressa, no PIX e no rastreamento.
+            Cada uma tem clientes, estoque e financeiro próprios.
           </p>
         </div>
         <Button className="h-10" onClick={() => setEditing("new")}>
@@ -116,6 +119,30 @@ export function ShopsClient({ shops }: { shops: Shop[] }) {
             </li>
           ))}
         </ul>
+      )}
+
+      {shops.length > 1 && mechanics.length > 0 && (
+        <section className="space-y-3">
+          <div>
+            <h2 className="text-headline-sm text-on-surface">Equipe</h2>
+            <p className="text-body-md text-on-surface-variant">
+              Cada mecânico só vê os dados da oficina dele.
+            </p>
+          </div>
+          <ul className="bg-surface-container border-outline-variant/30 divide-outline-variant/30 divide-y rounded-2xl border px-5">
+            {mechanics.map((mechanic) => (
+              <li
+                key={mechanic.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-3"
+              >
+                <span className="text-body-md text-on-surface">
+                  {mechanic.name}
+                </span>
+                <MechanicShopSelect mechanic={mechanic} shops={shops} />
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {editing && (

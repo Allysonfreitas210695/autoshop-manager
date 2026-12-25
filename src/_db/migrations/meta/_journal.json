@@ -50,6 +50,20 @@
       "when": 1798156295059,
       "tag": "0006_add_shops",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798157954091,
+      "tag": "0007_split_by_shop",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798157962131,
+      "tag": "0008_drop_global_plate_unique",
+      "breakpoints": true
     }
   ]
 }

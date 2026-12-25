@@ -1,7 +1,7 @@
 import { asc, desc, eq } from "drizzle-orm";
 
 import { db } from "@/_db";
-import { shops } from "@/_db/schema";
+import { shops, user } from "@/_db/schema";
 
 export type Shop = typeof shops.$inferSelect;
 export type ShopOption = Pick<Shop, "id" | "name">;
@@ -26,4 +26,15 @@ export async function getShop(id?: string | null): Promise<Shop | null> {
     .where(id ? eq(shops.id, id) : eq(shops.isDefault, true))
     .limit(1);
   return shop ?? null;
+}
+
+export type ShopMechanic = { id: string; name: string; shopId: string | null };
+
+/** Mecânicos de todas as oficinas, para o admin distribuir a equipe. */
+export async function listAllMechanics(): Promise<ShopMechanic[]> {
+  return db
+    .select({ id: user.id, name: user.name, shopId: user.shopId })
+    .from(user)
+    .where(eq(user.role, "mechanic"))
+    .orderBy(asc(user.name));
 }

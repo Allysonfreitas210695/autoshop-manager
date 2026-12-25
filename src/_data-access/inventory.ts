@@ -1,7 +1,8 @@
 import "server-only";
 
-import { asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, sql } from "drizzle-orm";
 
+import { getShopScope, inShop } from "@/_data-access/shop-scope";
 import { db } from "@/_db";
 import { purchaseOrderItems, purchaseOrders, services } from "@/_db/schema";
 
@@ -38,10 +39,11 @@ export type InventoryMetrics = {
 };
 
 export async function listParts(category?: string): Promise<Part[]> {
+  const shopId = await getShopScope();
   const rows = await db
     .select()
     .from(services)
-    .where(eq(services.type, "part"))
+    .where(and(inShop(services.shopId, shopId), eq(services.type, "part")))
     .orderBy(asc(services.name));
 
   const parts = rows.map(partFromRow);
@@ -50,11 +52,15 @@ export async function listParts(category?: string): Promise<Part[]> {
 }
 
 export async function getLowStockParts(): Promise<Part[]> {
+  const shopId = await getShopScope();
   const rows = await db
     .select()
     .from(services)
     .where(
-      sql`${services.type} = 'part' and ${services.stockQuantity} <= ${services.minStock}`,
+      and(
+        inShop(services.shopId, shopId),
+        sql`${services.type} = 'part' and ${services.stockQuantity} <= ${services.minStock}`,
+      ),
     )
     .orderBy(asc(services.stockQuantity));
 
@@ -62,10 +68,11 @@ export async function getLowStockParts(): Promise<Part[]> {
 }
 
 export async function getInventoryMetrics(): Promise<InventoryMetrics> {
+  const shopId = await getShopScope();
   const rows = await db
     .select()
     .from(services)
-    .where(eq(services.type, "part"));
+    .where(and(inShop(services.shopId, shopId), eq(services.type, "part")));
 
   const parts = rows.map(partFromRow);
   return {
@@ -77,18 +84,23 @@ export async function getInventoryMetrics(): Promise<InventoryMetrics> {
 }
 
 export async function searchParts(query: string): Promise<Part[]> {
+  const shopId = await getShopScope();
   const lq = `%${query.toLowerCase()}%`;
   const rows = await db
     .select()
     .from(services)
     .where(
-      sql`${services.type} = 'part' and (lower(${services.name}) like ${lq} or lower(${services.sku}) like ${lq})`,
+      and(
+        inShop(services.shopId, shopId),
+        sql`${services.type} = 'part' and (lower(${services.name}) like ${lq} or lower(${services.sku}) like ${lq})`,
+      ),
     )
     .limit(15);
   return rows.map(partFromRow);
 }
 
 export async function listPurchaseOrders(): Promise<PurchaseOrderRow[]> {
+  const shopId = await getShopScope();
   const rows = await db
     .select({
       id: purchaseOrders.id,
@@ -104,6 +116,7 @@ export async function listPurchaseOrders(): Promise<PurchaseOrderRow[]> {
       purchaseOrderItems,
       eq(purchaseOrderItems.purchaseOrderId, purchaseOrders.id),
     )
+    .where(inShop(purchaseOrders.shopId, shopId))
     .groupBy(purchaseOrders.id)
     .orderBy(desc(purchaseOrders.createdAt));
 
@@ -142,10 +155,20 @@ export type PurchaseOrderItem = {
 export async function getPurchaseOrderItems(
   purchaseOrderId: string,
 ): Promise<PurchaseOrderItem[]> {
+  const shopId = await getShopScope();
   const rows = await db
-    .select()
+    .select(getTableColumns(purchaseOrderItems))
     .from(purchaseOrderItems)
-    .where(eq(purchaseOrderItems.purchaseOrderId, purchaseOrderId))
+    .innerJoin(
+      purchaseOrders,
+      eq(purchaseOrders.id, purchaseOrderItems.purchaseOrderId),
+    )
+    .where(
+      and(
+        inShop(purchaseOrders.shopId, shopId),
+        eq(purchaseOrderItems.purchaseOrderId, purchaseOrderId),
+      ),
+    )
     .orderBy(asc(purchaseOrderItems.id));
 
   return rows.map((r) => ({

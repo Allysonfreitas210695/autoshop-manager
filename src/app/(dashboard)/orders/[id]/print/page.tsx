@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { getOrderById } from "@/_data-access/orders";
+import { getShopOrderById } from "@/_data-access/orders";
 import { getShop } from "@/_data-access/shops";
 import { formatCurrency, formatDate } from "@/_helpers/format";
 import { buildPixCode } from "@/_helpers/pix";
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function PrintPage({ params }: Props) {
   const { id } = await params;
-  const order = await getOrderById(id);
+  const order = await getShopOrderById(id);
   if (!order) notFound();
 
   // Item sem aprovação do cliente não entra na cobrança

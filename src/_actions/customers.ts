@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { inShop } from "@/_data-access/shop-scope";
 import { db } from "@/_db";
 import { user, vehicles } from "@/_db/schema";
 import { ActionError, authActionClient } from "@/_lib/safe-action";
@@ -32,7 +33,7 @@ export const createCustomerAction = authActionClient
       address: z.string().optional(),
     }),
   )
-  .action(async ({ parsedInput }) => {
+  .action(async ({ parsedInput, ctx }) => {
     const id = crypto.randomUUID();
     try {
       await db.insert(user).values({
@@ -41,6 +42,7 @@ export const createCustomerAction = authActionClient
         email: parsedInput.email,
         emailVerified: false,
         role: "customer",
+        shopId: ctx.shopId,
         phone: parsedInput.phone ?? null,
         cpf: parsedInput.cpf ?? null,
         address: parsedInput.address ?? null,
@@ -48,7 +50,7 @@ export const createCustomerAction = authActionClient
     } catch (e: unknown) {
       if (isUniqueConstraintError(e, "user_email_unique")) {
         throw new ActionError(
-          "E-mail já cadastrado. Use outro ou acesse o perfil do cliente existente.",
+          "E-mail já cadastrado nesta ou em outra oficina. Use outro e-mail.",
         );
       }
       throw e;
@@ -71,11 +73,13 @@ export const createVehicleAction = authActionClient
       vin: z.string().optional(),
     }),
   )
-  .action(async ({ parsedInput }) => {
+  .action(async ({ parsedInput, ctx }) => {
     const owner = await db
       .select({ role: user.role })
       .from(user)
-      .where(eq(user.id, parsedInput.ownerId))
+      .where(
+        and(eq(user.id, parsedInput.ownerId), inShop(user.shopId, ctx.shopId)),
+      )
       .limit(1);
 
     if (!owner[0] || owner[0].role !== "customer") {
@@ -87,6 +91,7 @@ export const createVehicleAction = authActionClient
       [vehicle] = await db
         .insert(vehicles)
         .values({
+          shopId: ctx.shopId,
           ownerId: parsedInput.ownerId,
           plate: parsedInput.plate.toUpperCase(),
           make: parsedInput.make,
@@ -121,7 +126,7 @@ export const updateCustomerAction = authActionClient
       address: z.string().optional(),
     }),
   )
-  .action(async ({ parsedInput }) => {
+  .action(async ({ parsedInput, ctx }) => {
     try {
       const [updated] = await db
         .update(user)
@@ -133,7 +138,13 @@ export const updateCustomerAction = authActionClient
           address: parsedInput.address ?? null,
           updatedAt: new Date(),
         })
-        .where(and(eq(user.id, parsedInput.id), eq(user.role, "customer")))
+        .where(
+          and(
+            eq(user.id, parsedInput.id),
+            eq(user.role, "customer"),
+            inShop(user.shopId, ctx.shopId),
+          ),
+        )
         .returning({ id: user.id });
 
       if (!updated) {
@@ -143,7 +154,7 @@ export const updateCustomerAction = authActionClient
       if (e instanceof ActionError) throw e;
       if (isUniqueConstraintError(e, "user_email_unique")) {
         throw new ActionError(
-          "E-mail já cadastrado. Use outro ou acesse o perfil do cliente existente.",
+          "E-mail já cadastrado nesta ou em outra oficina. Use outro e-mail.",
         );
       }
       throw e;

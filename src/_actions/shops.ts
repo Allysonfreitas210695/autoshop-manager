@@ -1,11 +1,22 @@
 "use server";
 
-import { eq, isNull } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { z } from "zod";
 
+import { ACTIVE_SHOP_COOKIE } from "@/_data-access/shop-scope";
 import { db } from "@/_db";
-import { serviceOrders, shops } from "@/_db/schema";
+import {
+  appointments,
+  purchaseOrders,
+  serviceOrders,
+  services,
+  shops,
+  transactions,
+  user,
+  vehicles,
+} from "@/_db/schema";
 import { ActionError, adminActionClient } from "@/_lib/safe-action";
 import {
   normalizePixKey,
@@ -36,13 +47,22 @@ export const createShopAction = adminActionClient
         .values({ ...toRow(parsedInput), isDefault: !existing })
         .returning({ id: shops.id });
 
-      // As ordens abertas antes do cadastro ficam com a primeira oficina, para
-      // não mudarem de dados se outra virar a principal depois
+      // O que existia antes do cadastro fica com a primeira oficina
       if (!existing) {
-        await tx
-          .update(serviceOrders)
-          .set({ shopId: shop.id })
-          .where(isNull(serviceOrders.shopId));
+        for (const table of [
+          user,
+          vehicles,
+          services,
+          serviceOrders,
+          transactions,
+          purchaseOrders,
+          appointments,
+        ]) {
+          await tx
+            .update(table)
+            .set({ shopId: shop.id })
+            .where(isNull(table.shopId));
+        }
       }
       return shop.id;
     });
@@ -84,4 +104,42 @@ export const setDefaultShopAction = adminActionClient
 
     revalidatePath("/", "layout");
     return { id: parsedInput.id };
+  });
+
+async function requireShop(id: string) {
+  const [shop] = await db
+    .select({ id: shops.id })
+    .from(shops)
+    .where(eq(shops.id, id))
+    .limit(1);
+  if (!shop) throw new ActionError("Oficina não encontrada.");
+}
+
+export const selectShopAction = adminActionClient
+  .schema(z.object({ id: z.uuid() }))
+  .action(async ({ parsedInput }) => {
+    await requireShop(parsedInput.id);
+    (await cookies()).set(ACTIVE_SHOP_COOKIE, parsedInput.id, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+    });
+    revalidatePath("/", "layout");
+  });
+
+export const setMechanicShopAction = adminActionClient
+  .schema(z.object({ mechanicId: z.string().min(1), shopId: z.uuid() }))
+  .action(async ({ parsedInput }) => {
+    await requireShop(parsedInput.shopId);
+    const updated = await db
+      .update(user)
+      .set({ shopId: parsedInput.shopId, updatedAt: new Date() })
+      .where(
+        and(eq(user.id, parsedInput.mechanicId), eq(user.role, "mechanic")),
+      )
+      .returning({ id: user.id });
+    if (updated.length === 0) throw new ActionError("Mecânico não encontrado.");
+    revalidatePath("/", "layout");
   });

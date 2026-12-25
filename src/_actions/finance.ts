@@ -1,9 +1,10 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { inShop } from "@/_data-access/shop-scope";
 import { db } from "@/_db";
 import { transactions } from "@/_db/schema";
 import { authActionClient } from "@/_lib/safe-action";
@@ -26,10 +27,11 @@ const transactionSchema = z.object({
 
 export const createTransactionAction = authActionClient
   .schema(transactionSchema)
-  .action(async ({ parsedInput }) => {
+  .action(async ({ parsedInput, ctx }) => {
     const [row] = await db
       .insert(transactions)
       .values({
+        shopId: ctx.shopId,
         type: parsedInput.type,
         amount: String(parsedInput.amount),
         date: parseDateOnly(parsedInput.date),
@@ -46,7 +48,7 @@ export const createTransactionAction = authActionClient
 
 export const updateTransactionAction = authActionClient
   .schema(transactionSchema.extend({ id: z.string().uuid() }))
-  .action(async ({ parsedInput }) => {
+  .action(async ({ parsedInput, ctx }) => {
     const [row] = await db
       .update(transactions)
       .set({
@@ -58,7 +60,12 @@ export const updateTransactionAction = authActionClient
         status: parsedInput.status,
         updatedAt: new Date(),
       })
-      .where(eq(transactions.id, parsedInput.id))
+      .where(
+        and(
+          eq(transactions.id, parsedInput.id),
+          inShop(transactions.shopId, ctx.shopId),
+        ),
+      )
       .returning({ id: transactions.id });
 
     revalidatePath("/finance");
@@ -68,8 +75,15 @@ export const updateTransactionAction = authActionClient
 
 export const deleteTransactionAction = authActionClient
   .schema(z.object({ id: z.string().uuid() }))
-  .action(async ({ parsedInput }) => {
-    await db.delete(transactions).where(eq(transactions.id, parsedInput.id));
+  .action(async ({ parsedInput, ctx }) => {
+    await db
+      .delete(transactions)
+      .where(
+        and(
+          eq(transactions.id, parsedInput.id),
+          inShop(transactions.shopId, ctx.shopId),
+        ),
+      );
 
     revalidatePath("/finance");
     revalidatePath("/analytics");

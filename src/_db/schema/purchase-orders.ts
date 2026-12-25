@@ -10,6 +10,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { services } from "./services";
+import { shops } from "./shops";
 
 export const purchaseOrderStatus = pgEnum("purchase_order_status", [
   "draft",
@@ -21,6 +22,9 @@ export const purchaseOrderStatus = pgEnum("purchase_order_status", [
 
 export const purchaseOrders = pgTable("purchase_orders", {
   id: uuid("id").primaryKey().defaultRandom(),
+  shopId: uuid("shop_id").references(() => shops.id, {
+    onDelete: "restrict",
+  }),
   supplier: text("supplier").notNull(),
   status: purchaseOrderStatus("status").default("draft").notNull(),
   totalAmount: numeric("total_amount", { precision: 12, scale: 2 })

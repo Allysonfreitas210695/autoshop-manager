@@ -8,6 +8,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { user } from "./auth";
+import { shops } from "./shops";
 import { vehicles } from "./vehicles";
 
 export const appointmentStatus = pgEnum("appointment_status", [
@@ -19,6 +20,9 @@ export const appointmentStatus = pgEnum("appointment_status", [
 
 export const appointments = pgTable("appointments", {
   id: uuid("id").primaryKey().defaultRandom(),
+  shopId: uuid("shop_id").references(() => shops.id, {
+    onDelete: "restrict",
+  }),
   customerId: text("customer_id").references(() => user.id, {
     onDelete: "set null",
   }),

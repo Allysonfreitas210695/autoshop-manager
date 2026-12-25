@@ -2,8 +2,9 @@ import "server-only";
 
 import { addDays, startOfDay } from "date-fns";
 import { fromZonedTime, toZonedTime } from "date-fns-tz";
-import { count, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 
+import { getShopScope, inShop } from "@/_data-access/shop-scope";
 import { db } from "@/_db";
 import {
   appointments,
@@ -27,17 +28,26 @@ export type StatusDistribution = {
 };
 
 export async function getDashboardMetrics(): Promise<DashboardMetrics> {
+  const shopId = await getShopScope();
   const [openResult] = await db
     .select({ count: count() })
     .from(serviceOrders)
     .where(
-      sql`${serviceOrders.status} in ('pending', 'in_progress', 'delayed')`,
+      and(
+        inShop(serviceOrders.shopId, shopId),
+        sql`${serviceOrders.status} in ('pending', 'in_progress', 'delayed')`,
+      ),
     );
 
   const [readyResult] = await db
     .select({ count: count() })
     .from(serviceOrders)
-    .where(eq(serviceOrders.status, "completed"));
+    .where(
+      and(
+        inShop(serviceOrders.shopId, shopId),
+        eq(serviceOrders.status, "completed"),
+      ),
+    );
 
   // "Hoje" no fuso do Brasil: o servidor roda em UTC
   const today = fromZonedTime(
@@ -50,7 +60,10 @@ export async function getDashboardMetrics(): Promise<DashboardMetrics> {
     .select({ count: count() })
     .from(appointments)
     .where(
-      sql`${appointments.scheduledAt} >= ${today} and ${appointments.scheduledAt} < ${tomorrow}`,
+      and(
+        inShop(appointments.shopId, shopId),
+        sql`${appointments.scheduledAt} >= ${today} and ${appointments.scheduledAt} < ${tomorrow}`,
+      ),
     );
 
   return {
@@ -61,12 +74,14 @@ export async function getDashboardMetrics(): Promise<DashboardMetrics> {
 }
 
 export async function getStatusDistribution(): Promise<StatusDistribution[]> {
+  const shopId = await getShopScope();
   const rows = await db
     .select({
       status: serviceOrders.status,
       count: count(),
     })
     .from(serviceOrders)
+    .where(inShop(serviceOrders.shopId, shopId))
     .groupBy(serviceOrders.status);
 
   return rows.map((r) => ({ status: r.status, count: r.count }));
@@ -81,6 +96,7 @@ export type Notification = {
 };
 
 export async function getNotifications(): Promise<Notification[]> {
+  const shopId = await getShopScope();
   const notifications: Notification[] = [];
 
   // Peças com estoque crítico (stockQuantity < minStock e minStock > 0)
@@ -93,7 +109,10 @@ export async function getNotifications(): Promise<Notification[]> {
     })
     .from(services)
     .where(
-      sql`${services.type} = 'part' and ${services.minStock} > 0 and ${services.stockQuantity} < ${services.minStock}`,
+      and(
+        inShop(services.shopId, shopId),
+        sql`${services.type} = 'part' and ${services.minStock} > 0 and ${services.stockQuantity} < ${services.minStock}`,
+      ),
     )
     .limit(5);
 
@@ -123,7 +142,10 @@ export async function getNotifications(): Promise<Notification[]> {
     .from(serviceOrders)
     .leftJoin(vehicles, eq(vehicles.id, serviceOrders.vehicleId))
     .where(
-      sql`${serviceOrders.status} = 'completed' and ${serviceOrders.updatedAt} >= ${yesterday}`,
+      and(
+        inShop(serviceOrders.shopId, shopId),
+        sql`${serviceOrders.status} = 'completed' and ${serviceOrders.updatedAt} >= ${yesterday}`,
+      ),
     )
     .orderBy(desc(serviceOrders.updatedAt))
     .limit(3);
@@ -160,6 +182,7 @@ export type UpcomingDelivery = {
 export async function getUpcomingDeliveries(
   limit = 4,
 ): Promise<UpcomingDelivery[]> {
+  const shopId = await getShopScope();
   const rows = await db
     .select({
       id: serviceOrders.id,
@@ -173,7 +196,12 @@ export async function getUpcomingDeliveries(
     .from(serviceOrders)
     .leftJoin(vehicles, eq(vehicles.id, serviceOrders.vehicleId))
     .leftJoin(user, eq(user.id, serviceOrders.customerId))
-    .where(sql`${serviceOrders.status} != 'completed'`)
+    .where(
+      and(
+        inShop(serviceOrders.shopId, shopId),
+        sql`${serviceOrders.status} != 'completed'`,
+      ),
+    )
     .orderBy(serviceOrders.dueAt)
     .limit(limit);
 

@@ -1,7 +1,8 @@
 import "server-only";
 
-import { desc, sql } from "drizzle-orm";
+import { and, desc, sql } from "drizzle-orm";
 
+import { getShopScope, inShop } from "@/_data-access/shop-scope";
 import { db } from "@/_db";
 import { serviceOrders, transactions } from "@/_db/schema";
 
@@ -14,6 +15,7 @@ export type CategoryReport = {
 };
 
 export async function getCategoryReport(days = 30): Promise<CategoryReport[]> {
+  const shopId = await getShopScope();
   const rows = await db
     .select({
       category: transactions.category,
@@ -22,7 +24,10 @@ export async function getCategoryReport(days = 30): Promise<CategoryReport[]> {
     })
     .from(transactions)
     .where(
-      sql`${transactions.date} >= current_date - interval '${sql.raw(String(days))} days'`,
+      and(
+        inShop(transactions.shopId, shopId),
+        sql`${transactions.date} >= current_date - interval '${sql.raw(String(days))} days'`,
+      ),
     )
     .groupBy(transactions.category)
     .orderBy(
@@ -73,9 +78,11 @@ export type FinanceMetrics = {
 };
 
 export async function listTransactions(limit = 50): Promise<Transaction[]> {
+  const shopId = await getShopScope();
   const rows = await db
     .select()
     .from(transactions)
+    .where(inShop(transactions.shopId, shopId))
     .orderBy(desc(transactions.date))
     .limit(limit);
 
@@ -105,6 +112,7 @@ export type MonthlyCashFlow = {
 export type CostBreakdownEntry = { name: string; value: number; fill: string };
 
 export async function getFinanceMetrics(days = 30): Promise<FinanceMetrics> {
+  const shopId = await getShopScope();
   const [metrics] = await db
     .select({
       monthlyRevenue: sql<number>`coalesce(sum(case when ${transactions.type} = 'income' and ${transactions.status} = 'paid' and ${transactions.date} >= current_date - interval '${sql.raw(String(days))} days' then ${transactions.amount}::numeric else 0 end), 0)`,
@@ -112,7 +120,8 @@ export async function getFinanceMetrics(days = 30): Promise<FinanceMetrics> {
       pendingExpenses: sql<number>`coalesce(sum(case when ${transactions.type} = 'expense' and ${transactions.status} != 'paid' then ${transactions.amount}::numeric else 0 end), 0)`,
       totalExpenses: sql<number>`coalesce(sum(case when ${transactions.type} = 'expense' and ${transactions.status} = 'paid' and ${transactions.date} >= current_date - interval '${sql.raw(String(days))} days' then ${transactions.amount}::numeric else 0 end), 0)`,
     })
-    .from(transactions);
+    .from(transactions)
+    .where(inShop(transactions.shopId, shopId));
 
   const monthlyRevenue = Number(metrics?.monthlyRevenue ?? 0);
   const totalExpenses = Number(metrics?.totalExpenses ?? 0);
@@ -126,6 +135,7 @@ export async function getFinanceMetrics(days = 30): Promise<FinanceMetrics> {
 }
 
 export async function getWeeklyCashFlow(): Promise<WeeklyCashFlow[]> {
+  const shopId = await getShopScope();
   const rows = await db
     .select({
       weekNum: sql<number>`extract(week from ${transactions.date})`,
@@ -134,7 +144,10 @@ export async function getWeeklyCashFlow(): Promise<WeeklyCashFlow[]> {
     })
     .from(transactions)
     .where(
-      sql`${transactions.date} >= current_date - interval '28 days' and ${transactions.status} = 'paid'`,
+      and(
+        inShop(transactions.shopId, shopId),
+        sql`${transactions.date} >= current_date - interval '28 days' and ${transactions.status} = 'paid'`,
+      ),
     )
     .groupBy(sql`extract(week from ${transactions.date})`, transactions.type)
     .orderBy(sql`extract(week from ${transactions.date})`);
@@ -156,6 +169,7 @@ export async function getWeeklyCashFlow(): Promise<WeeklyCashFlow[]> {
 export async function getMonthlyCashFlow(
   months = 6,
 ): Promise<MonthlyCashFlow[]> {
+  const shopId = await getShopScope();
   const MONTH_ABBR = [
     "Jan",
     "Fev",
@@ -180,7 +194,10 @@ export async function getMonthlyCashFlow(
     })
     .from(transactions)
     .where(
-      sql`${transactions.date} >= date_trunc('month', current_date) - interval '${sql.raw(String(months - 1))} months' and ${transactions.status} = 'paid'`,
+      and(
+        inShop(transactions.shopId, shopId),
+        sql`${transactions.date} >= date_trunc('month', current_date) - interval '${sql.raw(String(months - 1))} months' and ${transactions.status} = 'paid'`,
+      ),
     )
     .groupBy(
       sql`extract(year from ${transactions.date})`,
@@ -220,16 +237,21 @@ export async function getMonthlyCashFlow(
 }
 
 export async function getReportOrderCount(months = 6): Promise<number> {
+  const shopId = await getShopScope();
   const [result] = await db
     .select({ cnt: sql<number>`count(*)` })
     .from(serviceOrders)
     .where(
-      sql`${serviceOrders.openedAt} >= date_trunc('month', current_date) - interval '${sql.raw(String(months - 1))} months'`,
+      and(
+        inShop(serviceOrders.shopId, shopId),
+        sql`${serviceOrders.openedAt} >= date_trunc('month', current_date) - interval '${sql.raw(String(months - 1))} months'`,
+      ),
     );
   return Number(result?.cnt ?? 0);
 }
 
 export async function getCostBreakdown(): Promise<CostBreakdownEntry[]> {
+  const shopId = await getShopScope();
   const rows = await db
     .select({
       category: transactions.category,
@@ -237,7 +259,10 @@ export async function getCostBreakdown(): Promise<CostBreakdownEntry[]> {
     })
     .from(transactions)
     .where(
-      sql`${transactions.type} = 'expense' and ${transactions.status} = 'paid'`,
+      and(
+        inShop(transactions.shopId, shopId),
+        sql`${transactions.type} = 'expense' and ${transactions.status} = 'paid'`,
+      ),
     )
     .groupBy(transactions.category)
     .orderBy(sql`sum(${transactions.amount}::numeric) desc`);

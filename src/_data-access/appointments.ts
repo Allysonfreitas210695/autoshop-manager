@@ -3,6 +3,7 @@ import "server-only";
 import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
+import { getShopScope, inShop } from "@/_data-access/shop-scope";
 import { db } from "@/_db";
 import { appointments, user, vehicles } from "@/_db/schema";
 
@@ -36,10 +37,11 @@ export async function listAppointments(
   from?: Date,
   to?: Date,
 ): Promise<AppointmentRow[]> {
+  const shopId = await getShopScope();
   const customer = alias(user, "customer");
   const mechanic = alias(user, "mechanic");
 
-  const whereConditions = [];
+  const whereConditions = [inShop(appointments.shopId, shopId)];
   if (from) whereConditions.push(gte(appointments.scheduledAt, from));
   if (to) whereConditions.push(lte(appointments.scheduledAt, to));
 
@@ -65,7 +67,7 @@ export async function listAppointments(
     .leftJoin(customer, eq(customer.id, appointments.customerId))
     .leftJoin(mechanic, eq(mechanic.id, appointments.mechanicId))
     .leftJoin(vehicles, eq(vehicles.id, appointments.vehicleId))
-    .where(whereConditions.length > 0 ? and(...whereConditions) : undefined)
+    .where(and(...whereConditions))
     .orderBy(desc(appointments.scheduledAt));
 
   return rows.map((row) => ({
@@ -90,18 +92,20 @@ export async function listAppointments(
 }
 
 export async function listMechanics(): Promise<MechanicOption[]> {
+  const shopId = await getShopScope();
   return db
     .select({ id: user.id, name: user.name })
     .from(user)
-    .where(eq(user.role, "mechanic"))
+    .where(and(inShop(user.shopId, shopId), eq(user.role, "mechanic")))
     .orderBy(user.name);
 }
 
 export async function listCustomerOptions(): Promise<CustomerOption[]> {
+  const shopId = await getShopScope();
   const customers = await db
     .select({ id: user.id, name: user.name, phone: user.phone })
     .from(user)
-    .where(eq(user.role, "customer"))
+    .where(and(inShop(user.shopId, shopId), eq(user.role, "customer")))
     .orderBy(user.name);
 
   const allVehicles = await db
@@ -113,6 +117,7 @@ export async function listCustomerOptions(): Promise<CustomerOption[]> {
       plate: vehicles.plate,
     })
     .from(vehicles)
+    .where(inShop(vehicles.shopId, shopId))
     .orderBy(asc(vehicles.make));
 
   const vehiclesByOwner = new Map<string, CustomerOption["vehicles"]>();

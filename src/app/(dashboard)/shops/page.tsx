@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-import { listShops } from "@/_data-access/shops";
+import { listAllMechanics, listShops } from "@/_data-access/shops";
 import { getSession } from "@/_lib/session";
 
 import { ShopsClient } from "./_components/ShopsClient";
@@ -11,5 +11,9 @@ export default async function ShopsPage() {
   const session = await getSession();
   if (session?.user.role !== "admin") redirect("/");
 
-  return <ShopsClient shops={await listShops()} />;
+  const [shops, mechanics] = await Promise.all([
+    listShops(),
+    listAllMechanics(),
+  ]);
+  return <ShopsClient shops={shops} mechanics={mechanics} />;
 }

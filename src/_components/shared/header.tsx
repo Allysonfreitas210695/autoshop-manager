@@ -4,6 +4,7 @@ import { Bell, CheckCircle2, Info, Menu, Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { ShopSwitcher } from "@/_components/shared/shop-switcher";
 import { SidebarContent } from "@/_components/shared/sidebar";
 import { ThemeToggle } from "@/_components/shared/theme-toggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/_components/ui/avatar";
@@ -26,6 +27,7 @@ import {
   SheetTrigger,
 } from "@/_components/ui/sheet";
 import type { Notification } from "@/_data-access/dashboard";
+import type { ShopOption } from "@/_data-access/shops";
 import { useBreadcrumb } from "@/_hooks/use-breadcrumb";
 import { signOut } from "@/_lib/auth-client";
 
@@ -38,10 +40,14 @@ type HeaderUser = {
 export function Header({
   user,
   isAdmin,
+  shops,
+  activeShopId,
   notifications = [],
 }: {
   user: HeaderUser;
   isAdmin: boolean;
+  shops: ShopOption[];
+  activeShopId: string | null;
   notifications?: Notification[];
 }) {
   const router = useRouter();
@@ -287,6 +293,7 @@ export function Header({
           </DropdownMenu>
         </div>
       </div>
+      <ShopSwitcher shops={shops} activeId={activeShopId} />
     </header>
   );
 }

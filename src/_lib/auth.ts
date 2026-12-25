@@ -1,9 +1,10 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
+import { eq } from "drizzle-orm";
 
 import { db } from "@/_db";
-import { account, session, user, verification } from "@/_db/schema";
+import { account, session, shops, user, verification } from "@/_db/schema";
 import { sendEmail } from "@/_lib/email";
 
 export const auth = betterAuth({
@@ -62,6 +63,25 @@ export const auth = betterAuth({
       phone: {
         type: "string",
         required: false,
+      },
+    },
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        // Quem se cadastra pelo site entra na oficina principal
+        after: async (created) => {
+          const [main] = await db
+            .select({ id: shops.id })
+            .from(shops)
+            .where(eq(shops.isDefault, true))
+            .limit(1);
+          if (!main) return;
+          await db
+            .update(user)
+            .set({ shopId: main.id })
+            .where(eq(user.id, created.id));
+        },
       },
     },
   },
