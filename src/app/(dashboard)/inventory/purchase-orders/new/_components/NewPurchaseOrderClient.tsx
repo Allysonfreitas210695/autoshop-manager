@@ -379,9 +379,7 @@ export function NewPurchaseOrderClient({ parts, preselectedPartId }: Props) {
               onClick={submitOrder}
             >
               <ShoppingCart className="mr-2 size-4" />
-              {status === "executing"
-                ? "Enviando..."
-                : "Enviar Ordem de Compra"}
+              {status === "executing" ? "Criando..." : "Criar Ordem de Compra"}
             </Button>
             {result.serverError && (
               <p className="text-label-xs text-error text-center">
