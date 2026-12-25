@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   BarChart3,
+  Building2,
   CalendarClock,
   LayoutDashboard,
   type LucideIcon,
@@ -62,6 +63,13 @@ export const navItems: NavItem[] = [
     group: "Estoque",
   },
   { label: "Financeiro", href: "/finance", icon: Wallet, group: "Financeiro" },
+  {
+    label: "Todas as oficinas",
+    href: "/overview",
+    icon: Building2,
+    group: "Principal",
+    adminOnly: true,
+  },
   {
     label: "Oficinas",
     href: "/shops",
