@@ -25,11 +25,14 @@ function isActive(pathname: string, href: string) {
   return false;
 }
 
-export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+type SidebarProps = { isAdmin: boolean; onNavigate?: () => void };
+
+export function SidebarContent({ isAdmin, onNavigate }: SidebarProps) {
   const pathname = usePathname();
 
   const groups = navItems.reduce<Record<string, typeof navItems>>(
     (acc, item) => {
+      if (item.adminOnly && !isAdmin) return acc;
       const g = item.group ?? "Outros";
       if (!acc[g]) acc[g] = [];
       acc[g].push(item);
@@ -54,7 +57,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       </div>
 
-      <nav className="flex-1 space-y-3 overflow-y-auto px-4">
+      <nav className="flex-1 space-y-2 overflow-y-auto px-4">
         {Object.entries(groups).map(([group, items]) => (
           <div key={group}>
             <p className="text-label-xs text-on-surface-variant mb-1 px-4 font-mono tracking-widest uppercase">
@@ -71,7 +74,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "text-label-md flex items-center gap-3 rounded-lg px-4 py-2.5 font-mono transition-colors lg:py-2",
+                      "text-label-md flex items-center gap-3 rounded-lg px-4 py-2.5 font-mono transition-colors lg:py-1.5",
                       active
                         ? "bg-secondary-container text-on-secondary-container"
                         : "text-on-surface-variant hover:bg-surface-container-highest",
@@ -90,10 +93,10 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-export function Sidebar() {
+export function Sidebar({ isAdmin }: { isAdmin: boolean }) {
   return (
     <aside className="border-outline-variant bg-surface-container fixed top-0 left-0 z-40 hidden h-dvh w-64 border-r lg:block print:hidden">
-      <SidebarContent />
+      <SidebarContent isAdmin={isAdmin} />
     </aside>
   );
 }

@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 
+import { getShop } from "@/_data-access/shops";
 import { isStaff } from "@/_lib/roles";
 import { getSession } from "@/_lib/session";
-import { getShopSettings } from "@/_lib/shop-settings";
 
 import { SignOutButton } from "./_components/SignOutButton";
 
@@ -13,7 +13,7 @@ export default async function NoAccessPage() {
   if (!session) redirect("/login");
   if (isStaff(session.user.role)) redirect("/");
 
-  const shop = getShopSettings();
+  const shop = await getShop();
 
   return (
     <main className="bg-surface flex min-h-dvh items-center justify-center p-4">
@@ -26,9 +26,11 @@ export default async function NoAccessPage() {
           serviço, abra o link de rastreamento enviado pela oficina. Se você
           trabalha aqui, peça a liberação ao administrador.
         </p>
-        <p className="text-body-md text-on-surface">
-          {shop.name}: {shop.phone}
-        </p>
+        {shop?.phone && (
+          <p className="text-body-md text-on-surface">
+            {shop.name}: {shop.phone}
+          </p>
+        )}
         <SignOutButton />
       </div>
     </main>

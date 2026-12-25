@@ -1,9 +1,10 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { getOrderById } from "@/_data-access/orders";
+import { getShop } from "@/_data-access/shops";
 import { formatCurrency, formatDate } from "@/_helpers/format";
 import { buildPixCode } from "@/_helpers/pix";
-import { getShopSettings } from "@/_lib/shop-settings";
 
 import { PrintButton } from "./_components/PrintButton";
 import { QrCodePix } from "./_components/QrCodePix";
@@ -44,15 +45,21 @@ export default async function PrintPage({ params }: Props) {
   );
   const total = subtotalParts + subtotalLabor;
 
-  const shop = getShopSettings();
-  const pixKey = shop.pixKey;
-  const pixAmount = total;
-  const pixCode = buildPixCode({
-    key: pixKey,
-    amount: total,
-    name: shop.name,
-    city: shop.address.split("—").pop()?.split(",")[0].trim() ?? "",
-  });
+  const shop = await getShop(order.shopId);
+  const pixCode =
+    shop?.pixKey && total > 0
+      ? buildPixCode({
+          key: shop.pixKey,
+          amount: total,
+          name: shop.name,
+          city: shop.city ?? "",
+        })
+      : null;
+  const shopLine = [
+    shop?.cnpj && `CNPJ: ${shop.cnpj}`,
+    shop?.address,
+    shop?.city,
+  ].filter(Boolean);
 
   return (
     <>
@@ -67,20 +74,31 @@ export default async function PrintPage({ params }: Props) {
         <PrintButton />
       </div>
 
+      {!shop?.pixKey && (
+        <p className="border-tertiary/40 bg-tertiary/10 text-body-md text-on-surface mx-auto my-4 max-w-2xl rounded-lg border p-4 print:hidden">
+          {shop
+            ? `A oficina ${shop.name} não tem chave PIX, então a O.S. sai sem o QR Code. `
+            : "Nenhuma oficina cadastrada: a O.S. sai sem CNPJ, contato e PIX. "}
+          <Link href="/shops" className="text-secondary underline">
+            Completar cadastro
+          </Link>
+        </p>
+      )}
+
       {/* Layout de impressão */}
       <div className="mx-auto max-w-2xl space-y-6 bg-white p-8 text-gray-900 print:p-6">
         {/* Cabeçalho da oficina */}
         <div className="flex items-start justify-between border-b border-gray-300 pb-4">
           <div>
             <h1 className="text-xl font-bold tracking-tight">
-              {shop.name.toUpperCase()}
+              {(shop?.name ?? "Precision Auto").toUpperCase()}
             </h1>
             <p className="mt-0.5 text-sm text-gray-500">
               Oficina Mecânica Especializada
             </p>
-            <p className="text-xs text-gray-600">
-              CNPJ: {shop.cnpj} · {shop.address}
-            </p>
+            {shopLine.length > 0 && (
+              <p className="text-xs text-gray-600">{shopLine.join(" · ")}</p>
+            )}
           </div>
           <div className="text-right">
             <p className="font-mono text-xs tracking-wider text-gray-600 uppercase">
@@ -257,27 +275,29 @@ export default async function PrintPage({ params }: Props) {
         )}
 
         {/* QR Code PIX */}
-        <div className="rounded-md border border-gray-200 bg-gray-50 p-4">
-          <div className="flex items-center gap-4">
-            <div className="shrink-0 rounded-md border border-gray-300 bg-white p-1">
-              <QrCodePix value={pixCode} size={112} />
-            </div>
-            <div className="min-w-0">
-              <p className="text-label-xs font-mono tracking-wider text-gray-600 uppercase">
-                Pagamento via PIX
-              </p>
-              <p className="mt-1 font-mono text-xs break-all text-gray-600">
-                Chave: {pixKey}
-              </p>
-              <p className="font-mono text-sm font-bold text-gray-800">
-                {formatCurrency(pixAmount)}
-              </p>
-              <p className="text-label-xs mt-1 font-mono text-gray-600">
-                Escaneie o QR Code com o app do seu banco
-              </p>
+        {pixCode && (
+          <div className="rounded-md border border-gray-200 bg-gray-50 p-4">
+            <div className="flex items-center gap-4">
+              <div className="shrink-0 rounded-md border border-gray-300 bg-white p-1">
+                <QrCodePix value={pixCode} size={112} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-label-xs font-mono tracking-wider text-gray-600 uppercase">
+                  Pagamento via PIX
+                </p>
+                <p className="mt-1 font-mono text-xs break-all text-gray-600">
+                  Chave: {shop?.pixKey}
+                </p>
+                <p className="font-mono text-sm font-bold text-gray-800">
+                  {formatCurrency(total)}
+                </p>
+                <p className="text-label-xs mt-1 font-mono text-gray-600">
+                  Escaneie o QR Code com o app do seu banco
+                </p>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Notas */}
         {order.description && (
@@ -309,8 +329,10 @@ export default async function PrintPage({ params }: Props) {
 
         {/* Rodapé */}
         <p className="text-label-xs text-center font-mono text-gray-600">
-          {shop.name} · {shop.url} · {shop.phone} · Emitido em{" "}
-          {formatDate(new Date())}
+          {[shop?.name ?? "Precision Auto", shop?.phone]
+            .filter(Boolean)
+            .join(" · ")}{" "}
+          · Emitido em {formatDate(new Date())}
         </p>
       </div>
     </>

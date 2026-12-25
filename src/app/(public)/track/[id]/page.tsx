@@ -12,9 +12,9 @@ import { notFound } from "next/navigation";
 
 import { ServiceTimeline } from "@/_components/ui/service-timeline";
 import { getOrderById } from "@/_data-access/orders";
+import { getShop } from "@/_data-access/shops";
 import type { serviceOrderStatus } from "@/_db/schema";
 import { formatCurrency, formatLongDate } from "@/_helpers/format";
-import { getShopSettings } from "@/_lib/shop-settings";
 
 import { TrackQrCode } from "./_components/TrackQrCode";
 
@@ -104,11 +104,9 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function TrackPage({ params }: Props) {
   const { id } = await params;
-  const [order, shop] = await Promise.all([
-    getOrderById(id),
-    Promise.resolve(getShopSettings()),
-  ]);
+  const order = await getOrderById(id);
   if (!order) notFound();
+  const shop = await getShop(order.shopId);
 
   const timelineNodes = getTimelineNodes(order.status);
   const approvedItems = order.items.filter((i) => i.approved);
@@ -222,13 +220,19 @@ export default async function TrackPage({ params }: Props) {
             {pendingItems.length === 1 ? "item aguarda" : "itens aguardam"} sua
             aprovação para prosseguir com o serviço.
           </p>
-          <a
-            href={`tel:${shop.phone.replace(/\D/g, "")}`}
-            className="bg-tertiary text-surface hover:bg-tertiary/90 inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 font-mono text-sm font-bold transition-colors"
-          >
-            <CheckCircle2 className="size-4" />
-            Ligar para a oficina e aprovar
-          </a>
+          {shop?.phone ? (
+            <a
+              href={`tel:${shop.phone.replace(/\D/g, "")}`}
+              className="bg-tertiary text-surface hover:bg-tertiary/90 inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 font-mono text-sm font-bold transition-colors"
+            >
+              <CheckCircle2 className="size-4" />
+              Ligar para a oficina e aprovar
+            </a>
+          ) : (
+            <p className="text-body-sm text-on-surface">
+              Fale com a oficina para aprovar.
+            </p>
+          )}
         </div>
       )}
 
@@ -306,19 +310,18 @@ export default async function TrackPage({ params }: Props) {
             #{order.orderNumber}
           </span>
         </p>
-        <div className="mt-4 flex items-center justify-center gap-4 text-center">
-          <div className="flex items-center gap-1.5">
-            <Clock className="text-secondary size-3.5" />
-            <span className="text-label-xs text-on-surface-variant font-mono">
-              {shop.hours}
-            </span>
+        {shop && (
+          <div className="text-body-sm text-on-surface-variant mt-4 space-y-1">
+            <p className="text-on-surface font-bold">{shop.name}</p>
+            {shop.hours && (
+              <p className="flex items-center justify-center gap-1.5">
+                <Clock className="text-secondary size-3.5" />
+                {shop.hours}
+              </p>
+            )}
+            {shop.phone && <p>{shop.phone}</p>}
           </div>
-          <div className="flex items-center gap-1.5">
-            <span className="text-label-xs text-on-surface-variant font-mono">
-              {shop.phone}
-            </span>
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );

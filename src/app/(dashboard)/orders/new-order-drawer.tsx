@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { Controller } from "react-hook-form";
 
+import { ShopSelect } from "@/_components/shared/shop-select";
 import { Button } from "@/_components/ui/button";
 import { CurrencyInput } from "@/_components/ui/currency-input";
 import { Input } from "@/_components/ui/input";
@@ -24,6 +25,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/_components/ui/sheet";
+import type { ShopOption } from "@/_data-access/shops";
 import { useNewOrderForm } from "@/_hooks/use-new-order-form";
 import { serviceOrderStatusValues } from "@/_schemas/service-order";
 
@@ -35,7 +37,7 @@ const STATUS_LABELS: Record<(typeof serviceOrderStatusValues)[number], string> =
     delayed: "Atrasado",
   };
 
-export function NewOrderDrawer() {
+export function NewOrderDrawer({ shops }: { shops: ShopOption[] }) {
   const {
     open,
     setOpen,
@@ -70,6 +72,7 @@ export function NewOrderDrawer() {
           onSubmit={handleSubmit(onSubmit)}
           className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-4"
         >
+          <ShopSelect id="drawer-shop" shops={shops} {...register("shopId")} />
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label

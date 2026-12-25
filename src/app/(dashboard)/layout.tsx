@@ -26,13 +26,15 @@ export default async function DashboardLayout({
     redirect("/sem-acesso");
   }
 
+  const isAdmin = session.user.role === "admin";
   const notifications = await getNotifications();
 
   return (
     <div className="bg-surface min-h-screen">
-      <Sidebar />
+      <Sidebar isAdmin={isAdmin} />
       <div className="flex min-h-screen flex-col lg:ml-64 print:ml-0">
         <Header
+          isAdmin={isAdmin}
           user={{
             name: session.user.name,
             email: session.user.email,

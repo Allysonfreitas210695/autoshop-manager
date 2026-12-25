@@ -23,6 +23,7 @@ import {
   serviceOrders,
   services,
   session as sessionTable,
+  shops,
   transactions,
   user as userTable,
   vehicles,
@@ -78,6 +79,7 @@ async function wipe() {
   await db.delete(transactions);
   await db.delete(serviceOrderItems);
   await db.delete(serviceOrders);
+  await db.delete(shops);
   await db.delete(appointments);
   await db.delete(purchaseOrderItems);
   await db.delete(purchaseOrders);
@@ -91,6 +93,11 @@ async function wipe() {
 
 async function main() {
   await wipe();
+
+  const [shop] = await db
+    .insert(shops)
+    .values({ name: "Oficina Demonstração", isDefault: true })
+    .returning({ id: shops.id });
 
   // ── Usuários ────────────────────────────────────────────────────────────
   console.log("👤 Criando usuários...");
@@ -460,6 +467,7 @@ async function main() {
       const [order] = await db
         .insert(serviceOrders)
         .values({
+          shopId: shop.id,
           vehicleId: vehicleIds[vehicleIdx],
           customerId: customerIds[customerIdx],
           mechanicId: pick(mechanicIds, orderSeq),

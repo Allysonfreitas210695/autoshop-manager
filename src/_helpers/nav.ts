@@ -7,6 +7,7 @@ import {
   Package,
   PlusSquare,
   ShoppingCart,
+  Store,
   Users,
   Wallet,
   Wrench,
@@ -17,6 +18,7 @@ export type NavItem = {
   href: string;
   icon: LucideIcon;
   group?: string;
+  adminOnly?: boolean;
 };
 
 export const navItems: NavItem[] = [
@@ -60,4 +62,11 @@ export const navItems: NavItem[] = [
     group: "Estoque",
   },
   { label: "Financeiro", href: "/finance", icon: Wallet, group: "Financeiro" },
+  {
+    label: "Oficinas",
+    href: "/shops",
+    icon: Store,
+    group: "Configurações",
+    adminOnly: true,
+  },
 ];

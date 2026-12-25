@@ -13,6 +13,7 @@ import {
 
 import { user } from "./auth";
 import { services } from "./services";
+import { shops } from "./shops";
 import { vehicles } from "./vehicles";
 
 export const serviceOrderStatus = pgEnum("service_order_status", [
@@ -27,6 +28,9 @@ export const serviceItemType = pgEnum("service_item_type", ["part", "labor"]);
 export const serviceOrders = pgTable("service_orders", {
   id: uuid("id").primaryKey().defaultRandom(),
   orderNumber: serial("order_number").notNull(),
+  shopId: uuid("shop_id").references(() => shops.id, {
+    onDelete: "restrict",
+  }),
   vehicleId: uuid("vehicle_id")
     .notNull()
     .references(() => vehicles.id, { onDelete: "restrict" }),
@@ -80,6 +84,10 @@ export const serviceOrderItems = pgTable("service_order_items", {
 export const serviceOrdersRelations = relations(
   serviceOrders,
   ({ one, many }) => ({
+    shop: one(shops, {
+      fields: [serviceOrders.shopId],
+      references: [shops.id],
+    }),
     vehicle: one(vehicles, {
       fields: [serviceOrders.vehicleId],
       references: [vehicles.id],

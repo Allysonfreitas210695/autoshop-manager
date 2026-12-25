@@ -10,6 +10,7 @@ export const serviceOrderStatusValues = [
 export type OrderStatus = (typeof serviceOrderStatusValues)[number];
 
 export const createServiceOrderSchema = z.object({
+  shopId: z.uuid().optional(),
   plate: z
     .string()
     .min(6, "Placa inválida.")

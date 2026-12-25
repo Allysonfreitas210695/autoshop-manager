@@ -9,6 +9,7 @@ import {
   serviceOrderItems,
   serviceOrders,
   services,
+  shops,
   transactions,
   vehicles,
 } from "@/_db/schema";
@@ -24,6 +25,7 @@ export const createOrderAction = authActionClient
       mileage: z.coerce.number().min(0).optional(),
       customerId: z.string().optional(),
       mechanicId: z.string().optional(),
+      shopId: z.uuid().optional(),
       description: z.string().optional(),
       clientReport: z.string().optional(),
       diagnosis: z.string().optional(),
@@ -104,9 +106,23 @@ export const createOrderAction = authActionClient
         })
         .returning({ id: vehicles.id });
 
+      const [shop] = await tx
+        .select({ id: shops.id })
+        .from(shops)
+        .where(
+          parsedInput.shopId
+            ? eq(shops.id, parsedInput.shopId)
+            : eq(shops.isDefault, true),
+        )
+        .limit(1);
+      if (parsedInput.shopId && !shop) {
+        throw new ActionError("Oficina não encontrada.");
+      }
+
       const [order] = await tx
         .insert(serviceOrders)
         .values({
+          shopId: shop?.id ?? null,
           vehicleId: vehicle.id,
           customerId: parsedInput.customerId ?? null,
           mechanicId: parsedInput.mechanicId ?? null,

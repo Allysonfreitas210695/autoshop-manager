@@ -26,6 +26,7 @@ export type OrderRow = {
 
 export type OrderDetail = {
   id: string;
+  shopId: string | null;
   orderNumber: number;
   plate: string;
   vehicleYear: number | null;
@@ -209,6 +210,7 @@ export async function getOrderById(id: string): Promise<OrderDetail | null> {
 
   return {
     id: order.id,
+    shopId: order.shopId,
     orderNumber: order.orderNumber,
     plate: vehicle?.plate ?? "—",
     vehicleYear: vehicle?.year ?? null,

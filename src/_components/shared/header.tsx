@@ -37,9 +37,11 @@ type HeaderUser = {
 
 export function Header({
   user,
+  isAdmin,
   notifications = [],
 }: {
   user: HeaderUser;
+  isAdmin: boolean;
   notifications?: Notification[];
 }) {
   const router = useRouter();
@@ -127,7 +129,10 @@ export function Header({
               className="border-outline-variant bg-surface-container w-[85vw] max-w-xs p-0"
             >
               <SheetTitle className="sr-only">Navegação</SheetTitle>
-              <SidebarContent onNavigate={() => setMenuOpen(false)} />
+              <SidebarContent
+                isAdmin={isAdmin}
+                onNavigate={() => setMenuOpen(false)}
+              />
             </SheetContent>
           </Sheet>
 

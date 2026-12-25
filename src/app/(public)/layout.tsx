@@ -22,7 +22,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
       <main className="mx-auto max-w-2xl px-4 py-8">{children}</main>
       <footer className="border-outline-variant/30 mt-12 border-t px-4 py-6 text-center">
         <p className="text-label-xs text-on-surface-variant font-mono">
-          Precision Auto · (11) 3456-7890 · precision@auto.com.br
+          Precision Auto
         </p>
       </footer>
     </div>

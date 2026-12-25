@@ -41,3 +41,10 @@ export const authActionClient = actionClient.use(async ({ next }) => {
     },
   });
 });
+
+export const adminActionClient = authActionClient.use(async ({ next, ctx }) => {
+  if (ctx.user.role !== "admin") {
+    throw new ActionError("Só o administrador pode fazer isso.");
+  }
+  return next({ ctx });
+});

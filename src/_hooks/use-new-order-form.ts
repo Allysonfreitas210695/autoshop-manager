@@ -53,6 +53,7 @@ export function useNewOrderForm(onClose: () => void) {
         : [];
 
     execute({
+      shopId: data.shopId || undefined,
       plate: data.plate,
       customerName: data.customerName,
       vehicleMake: data.vehicleMake,

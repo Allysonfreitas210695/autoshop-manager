@@ -43,6 +43,13 @@
       "when": 1782072866330,
       "tag": "0005_add_feedbacks_table",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798156295059,
+      "tag": "0006_add_shops",
+      "breakpoints": true
     }
   ]
 }

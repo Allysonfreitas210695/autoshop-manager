@@ -7,9 +7,11 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { createOrderAction } from "@/_actions/orders";
+import { ShopSelect } from "@/_components/shared/shop-select";
 import { Button } from "@/_components/ui/button";
 import type { CustomerRow } from "@/_data-access/customers";
 import type { Part } from "@/_data-access/inventory";
+import type { ShopOption } from "@/_data-access/shops";
 import type {
   LaborItem,
   PartItem,
@@ -44,6 +46,7 @@ const INITIAL_STATE: WizardState = {
 };
 
 type OrderWizardProps = {
+  shops: ShopOption[];
   customers: CustomerRow[];
   parts: Part[];
   defaultStep1?: Partial<Step1Values>;
@@ -63,11 +66,13 @@ function loadDraft(): WizardState {
 }
 
 export function OrderWizard({
+  shops,
   customers,
   parts,
   defaultStep1,
 }: OrderWizardProps) {
   const router = useRouter();
+  const [shopId, setShopId] = useState(shops[0]?.id);
   const [currentStep, setCurrentStep] = useState(1);
   const [wizardData, setWizardData] = useState<WizardState>(() => {
     const draft = loadDraft();
@@ -140,6 +145,7 @@ export function OrderWizard({
       : undefined;
 
     execute({
+      shopId,
       plate: wizardData.step1.plate ?? "",
       customerName: wizardData.step1.customerName ?? "",
       vehicleMake: wizardData.step1.vehicleMake,
@@ -216,11 +222,19 @@ export function OrderWizard({
       <div className="flex-1 overflow-y-auto px-4 py-6 md:px-8">
         <div className="mx-auto max-w-3xl">
           {currentStep === 1 && (
-            <Step01Client
-              defaultValues={wizardData.step1}
-              customers={customers}
-              onNext={handleStep1Next}
-            />
+            <div className="space-y-6">
+              <ShopSelect
+                id="wizard-shop"
+                shops={shops}
+                value={shopId}
+                onChange={(e) => setShopId(e.target.value)}
+              />
+              <Step01Client
+                defaultValues={wizardData.step1}
+                customers={customers}
+                onNext={handleStep1Next}
+              />
+            </div>
           )}
           {currentStep === 2 && (
             <StepChecklist
